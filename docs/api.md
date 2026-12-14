@@ -4,8 +4,20 @@ Base: `/api`. Toda la API es una única función serverless con Hono enrutando p
 dentro.
 
 **Autenticación.** Cookie `infochange_session` (`httpOnly`, `SameSite=Lax`,
-`Secure` en producción) con un JWT firmado. También se acepta
-`Authorization: Bearer <token>`, que es lo que usa la aplicación Android.
+`Secure` en producción) con un JWT firmado (HS256). El token **no** viaja en el
+cuerpo de ninguna respuesta. La API acepta también `Authorization: Bearer
+<token>`, para un posible cliente nativo.
+
+Cada token lleva la versión de sesión del usuario. `POST /auth/logout` la
+incrementa, así que cerrar sesión invalida **todos** los tokens emitidos, en
+cualquier dispositivo.
+
+**CSRF.** Las peticiones `POST`, `PUT`, `PATCH` y `DELETE` hechas desde un
+navegador deben venir del mismo origen (`Sec-Fetch-Site: same-origin`) o de uno
+de los listados en `CORS_ORIGIN`. Si no, se responde `403 FORBIDDEN`.
+
+**Tamaño.** El cuerpo de una petición no puede superar 64 KB (`413
+PAYLOAD_TOO_LARGE`).
 
 **Importes.** Siempre cadenas, nunca números en coma flotante, para no perder
 precisión en el JSON.
@@ -28,7 +40,9 @@ Los errores de validación añaden `details: [{ field, message }]`.
 | `RECIPIENT_NOT_FOUND` | El destinatario no existe (404) |
 | `UNKNOWN_SYMBOL` | Par no negociable (404) |
 | `TOO_MANY_REQUESTS` | Límite de peticiones (429) |
+| `INVALID_SECURITY_QUESTION` | La pregunta de seguridad del alta no existe (400) |
 | `MARKET_UNAVAILABLE` | Binance no responde (502) |
+| `MARKET_STALE` | No hay un precio de menos de 30 s para ejecutar la operación (503) |
 
 ---
 
@@ -39,7 +53,7 @@ Los errores de validación añaden `details: [{ field, message }]`.
 | `GET /auth/security-questions` | Preguntas de seguridad disponibles |
 | `POST /auth/register` | Alta de cuenta. Devuelve sesión y 10.000 USDT de bienvenida |
 | `POST /auth/login` | `{ username, password }`. `username` acepta también el correo |
-| `POST /auth/logout` | Cierra la sesión |
+| `POST /auth/logout` | Cierra la sesión en todos los dispositivos |
 | `GET /auth/me` | Usuario **y** saldos en una sola respuesta |
 | `POST /auth/me/ui-mode` | Alterna interfaz sencilla / avanzada |
 | `POST /auth/check-email` | `{ email }` → `{ available }` |
@@ -54,14 +68,14 @@ El rol no se puede pedir en el registro: se concede desde la base de datos.
 | `GET /market/symbols` | 1 h | Pares negociables, en vivo desde Binance |
 | `GET /market/prices` | 10 s | Todos los precios, o uno con `?symbol=` |
 | `GET /market/coins` | 60 s | Resumen de 24 h de los pares contra USDT |
-| `GET /health` | — | Comprobación de estado |
+| `GET /health` | — | Comprobación de estado (`{ status, timestamp }`) |
 
 ## Cartera (requiere sesión)
 
 | Método y ruta | Cuerpo | Descripción |
 | --- | --- | --- |
 | `GET /wallet` | | Posiciones con saldo |
-| `GET /wallet/recipients?q=` | | Destinatarios posibles, con búsqueda |
+| `GET /wallet/recipients?q=` | | Destinatarios posibles. `q` necesita al menos 2 caracteres; con menos devuelve una lista vacía. Máximo 20 resultados |
 | `POST /wallet/trade` | `{ symbol, quantity, side }` | Compraventa. `side`: `BUY` o `SELL` |
 | `POST /wallet/transfers` | `{ recipientId, amount }` | Transferencia entre usuarios |
 | `POST /wallet/deposits` | `{ amount, method }` | Ingreso simulado |
@@ -70,17 +84,22 @@ El rol no se puede pedir en el registro: se concede desde la base de datos.
 El medio de pago es una unión discriminada:
 
 ```json
-{ "type": "CARD",   "holder": "...", "number": "...", "expiry": "MM/AA", "cvv": "..." }
+{ "type": "CARD",   "holder": "...", "number": "...", "expiry": "MM/AA" }
 { "type": "IBAN",   "holder": "...", "iban": "..." }
 { "type": "PAYPAL", "email": "..." }
 ```
 
 Se valida entero, pero **solo se almacena una referencia enmascarada**
-(`**** **** **** 1111`). El CVV nunca se guarda.
+(`**** **** **** 1111`). El campo `cvv` ya no se pide; si llega, se descarta.
+
+Los importes admiten como máximo 18 decimales, que son los que guarda la base de
+datos.
 
 En `trade`, `quantity` es siempre lo que se **entrega**: en una compra son
 unidades del activo de cotización y en una venta del activo base. La comisión
-(0,065 %) se descuenta antes de la conversión.
+(0,065 %) se descuenta antes de la conversión. El precio es el del mercado en el
+momento; si el último disponible tiene más de 30 s, la operación se rechaza con
+`MARKET_STALE`.
 
 ## Historial (requiere sesión)
 
@@ -88,7 +107,7 @@ unidades del activo de cotización y en una venta del activo base. La comisión
 | --- | --- |
 | `GET /history/trades` | Últimas 200 operaciones |
 | `GET /history/payments` | Ingresos y retiradas |
-| `GET /history/transfers` | Transferencias enviadas y recibidas |
+| `GET /history/transfers` | Transferencias enviadas y recibidas, con `sender` y `recipient` (`{ id, username, firstName, lastName }`) |
 
 ## Administración (requiere rol `admin`)
 
@@ -111,6 +130,7 @@ anterior volcaba la base de datos entera al navegador cada diez segundos.
 | `POST /auth/check-email` | 30 cada 10 min |
 | `POST /wallet/trade` | 60 por minuto |
 | `POST /wallet/transfers` | 30 por minuto |
+| `GET /wallet/recipients` | 60 por minuto |
 | Ingresos y retiradas | 20 por minuto |
 
 El contador es por instancia serverless, así que el límite es aproximado: sirve

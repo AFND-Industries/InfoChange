@@ -290,6 +290,27 @@ describe("transferencias entre usuarios", () => {
     expect(Number(await balanceOf(recipientId, "USDT"))).toBe(10_250.5);
   });
 
+  it("el historial trae el nombre de las dos partes, y solo eso", async () => {
+    const { client, id: senderId } = await signUp("historialemisor");
+    const { id: recipientId } = await signUp("historialreceptor");
+    await client.post("/api/wallet/transfers", { recipientId, amount: "10" });
+
+    const history = await client.get("/api/history/transfers");
+    expect(history.status).toBe(200);
+
+    const [transfer] = history.body.transfers;
+    expect(transfer.sender).toEqual({
+      id: senderId,
+      username: "historialemisor",
+      firstName: "Ada",
+      lastName: "Lovelace",
+    });
+    expect(transfer.recipient.username).toBe("historialreceptor");
+    // Nada de datos privados de la contraparte.
+    expect(transfer.recipient).not.toHaveProperty("email");
+    expect(transfer.recipient).not.toHaveProperty("phone");
+  });
+
   it("rechaza un destinatario inexistente sin perder el dinero", async () => {
     const { client, id } = await signUp("aldesconocido");
 

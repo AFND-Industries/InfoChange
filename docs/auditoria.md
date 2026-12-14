@@ -314,6 +314,10 @@ paquete de npm); queda solo el de npm.
   las vistas `.jade` del generador de Express, `users.json` con contraseñas en
   claro, tres `.js` sin referenciar en `public/` y una copia entera de
   `bootstrap.css`. Todo eliminado.
+
+  > **Corrección (diciembre de 2026):** `users.json` y `DBController.js` volvieron
+  > al repositorio en el commit `a1fd76a`, dentro de `server/_legacy_*`. Se
+  > retiraron de nuevo; ver [seguridad.md](./seguridad.md), hallazgo S1.
 - **`start.bat` arrancaba el servidor equivocado** (`old_server`, el vulnerable,
   que además reventaba al no haber MySQL). Sustituido por `npm run dev`.
 - **Tres dominios distintos** conviviendo en el repositorio
@@ -337,6 +341,9 @@ paquete de npm); queda solo el de npm.
 ---
 
 ## Pendiente, requiere intervención manual
+
+> Revisado en diciembre de 2026: los cuatro puntos siguen abiertos. Los comandos
+> concretos están en [seguridad.md](./seguridad.md#pasos-manuales).
 
 1. **Purgar el historial de git.** `old_server/.env` con `taw_grupo8/taw_grupo8`
    sigue en los commits antiguos y en la rama `prod-backend`. Reescribir el

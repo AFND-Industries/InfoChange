@@ -29,7 +29,7 @@ servicios gratuitos, sin servidor que mantener.
 
 | Capa | Tecnología |
 | --- | --- |
-| Web | React 18, Vite 6, React Query, React Bootstrap |
+| Web | React 18, Vite 7, React Query, React Bootstrap con tema propio |
 | API | Hono sobre Vercel Functions (Node 22) |
 | Base de datos | Postgres en Neon, con Drizzle ORM |
 | Sesión | JWT firmado, en cookie `httpOnly` |
@@ -108,11 +108,13 @@ Lo más relevante que cambió:
 | Datos de pago | tarjeta, CVV y contraseña de PayPal en claro | solo una referencia enmascarada |
 | Bundle | ~3,7 MB (6,7 MB de JSON estáticos) | carga diferida por pantalla |
 | Peticiones | 2-3 por segundo y usuario | al enfocar la pestaña y tras cada operación |
-| Tests | ninguno | 52 |
+| Tests | ninguno | 68 |
 
 El detalle completo, hallazgo por hallazgo, está en
-**[docs/auditoria.md](./docs/auditoria.md)**. El estado de las dependencias —de
-314 vulnerabilidades a ninguna que afecte a lo desplegado— en
+**[docs/auditoria.md](./docs/auditoria.md)**, y la revisión posterior (CSP,
+sesiones revocables, CSRF, precios caducados…) en
+**[docs/seguridad.md](./docs/seguridad.md)**. El estado de las dependencias —de
+314 vulnerabilidades a cero en lo desplegado— en
 **[docs/dependencias.md](./docs/dependencias.md)**.
 
 ## Autoría
