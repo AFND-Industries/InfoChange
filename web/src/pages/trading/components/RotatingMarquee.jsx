@@ -1,74 +1,63 @@
 import { useMemo } from "react";
+import { Link } from "react-router-dom";
 
-import { usePrices, useSymbols, useTokenLookup } from "../../../hooks/useMarket";
+import { usePrices, useSymbols } from "../../../hooks/useMarket";
 import { formatPrice } from "../../../lib/format";
-import { handleLogoError, logoUrl } from "./assetLogo";
-import "./RotatingMarquee.css";
 
-const defaultPairs = [
-    "BTCUSDT",
-    "ETHUSDT",
-    "LTCUSDT",
-    "LINKUSDT",
-    "DOTUSDT",
-    "VITEUSDT"]
+const DEFAULT_PAIRS = [
+  "BTCUSDT",
+  "ETHUSDT",
+  "BNBUSDT",
+  "SOLUSDT",
+  "XRPUSDT",
+  "DOGEUSDT",
+  "ADAUSDT",
+  "LINKUSDT",
+  "DOTUSDT",
+  "LTCUSDT",
+];
 
-// El valor por omision es la propia constante y no un `[]` nuevo en cada
-// render, para que `wanted` conserve su identidad y el `useMemo` de abajo
-// sirva de algo.
-function RotatingMarquee({ display = true, pairs = defaultPairs, floatingBottom = false }) {
-    const { data: symbols } = useSymbols();
-    const { data: prices } = usePrices();
-    const tokenOf = useTokenLookup();
+/**
+ * Cinta de cotizaciones bajo la cabecera. Antes era una franja fija al pie de
+ * la ventana que tapaba el contenido y el propio pie de pagina, con doce
+ * retardos de animacion escritos a mano. Ahora es una sola animacion CSS sobre
+ * la lista duplicada (para que el bucle no tenga corte), que se detiene al
+ * pasar el raton y desaparece con "reducir movimiento".
+ */
+function RotatingMarquee({ pairs = DEFAULT_PAIRS }) {
+  const { data: symbols } = useSymbols();
+  const { data: prices } = usePrices();
 
-    const wanted = pairs.length == 0 ? defaultPairs : pairs;
+  const items = useMemo(() => {
+    const priceOf = new Map((prices ?? []).map((entry) => [entry.symbol, entry.price]));
+    return pairs
+      .map((symbol) => (symbols ?? []).find((pair) => pair.symbol === symbol))
+      .filter((pair) => pair !== undefined)
+      .map((pair) => ({ pair, price: priceOf.get(pair.symbol) }));
+  }, [pairs, symbols, prices]);
 
-    const priceOf = useMemo(() => {
-        const index = new Map();
-        for (const entry of prices ?? []) index.set(entry.symbol, entry.price);
-        return index;
-    }, [prices]);
+  if (items.length === 0) return null;
 
-    // Un par retirado del mercado ya no rompe la marquesina: antes se pedia el
-    // logo de `pair.baseAsset` sin comprobar que el par siguiese existiendo.
-    const marqueePairs = useMemo(
-        () =>
-            wanted
-                .map((symbol) => (symbols ?? []).find((pair) => pair.symbol === symbol))
-                .filter((pair) => pair !== undefined),
-        [symbols, wanted],
-    );
+  const renderItems = (hidden) =>
+    items.map(({ pair, price }) => (
+      <li key={pair.symbol} aria-hidden={hidden || undefined}>
+        <Link to={`/trading/${pair.symbol}`} tabIndex={hidden ? -1 : undefined}>
+          <strong>{pair.baseAsset}</strong>
+          <span className="ic-numeric">
+            {price === undefined ? "—" : formatPrice(price, pair.decimalPlaces)}
+          </span>
+        </Link>
+      </li>
+    ));
 
-    const marquee = marqueePairs.map((pair, i) => {
-        const tokenInfo = tokenOf(pair.baseAsset);
-        const price = priceOf.get(pair.symbol);
-
-        const index = 2 * i + 1;
-        const nonenize = index == 3 || index == 7 || index == 11;
-
-        return (
-            <div key={pair.symbol}
-                style={{ backgroundColor: "#4E545A" }}
-                className={`d-flex align-items-center justify-content-center col-2 rotating-marquee-element rme-${index} ${nonenize ? "hidden-md" : ""}`}>
-                <div className="d-flex flex-row align-items-center">
-                    <img src={logoUrl(tokenInfo)} className="me-2"
-                        style={{ width: '15px', height: '15px' }} onError={handleLogoError}
-                        alt={"Logo de " + (tokenInfo?.name ?? pair.baseAsset)} />
-                    <div className="text-white marquee-pair"><b>{pair.symbol}</b></div>
-                </div>
-                <div className="text-warning">
-                    <b>{price === undefined ? "-" : formatPrice(price, pair.decimalPlaces)}</b>
-                </div>
-            </div >
-        );
-    })
-
-    return (
-        <div className={(floatingBottom ? "floating-bottom " : "") + "rotating-marquee"}
-            style={{ display: (display ? "block" : "none"), backgroundColor: "#4E545A" }}>
-            {marquee}
-        </div >
-    );
+  return (
+    <nav className="ic-ticker" aria-label="Cotizaciones destacadas">
+      <ul className="ic-ticker__track">
+        {renderItems(false)}
+        {renderItems(true)}
+      </ul>
+    </nav>
+  );
 }
 
 export default RotatingMarquee;

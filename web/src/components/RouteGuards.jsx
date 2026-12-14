@@ -1,47 +1,43 @@
-import Alert from "react-bootstrap/Alert";
-import Button from "react-bootstrap/Button";
-import Container from "react-bootstrap/Container";
-import Spinner from "react-bootstrap/Spinner";
 import { Navigate, useLocation } from "react-router-dom";
 
 import { useSession } from "../hooks/useSession";
+import { CoinGlyph } from "./ui/BrandMark";
+import EmptyState from "./ui/EmptyState";
 
-export function FullPageSpinner({ label = "Cargando..." }) {
+export function FullPageSpinner({ label = "Cargando…" }) {
   return (
-    <Container
-      className="d-flex flex-column align-items-center justify-content-center gap-3"
-      style={{ minHeight: "60vh" }}
-    >
-      <Spinner animation="border" role="status" variant="primary" />
-      <p className="text-muted mb-0">{label}</p>
-    </Container>
+    <div className="ic-loading" role="status" aria-live="polite" style={{ minHeight: "60vh" }}>
+      <CoinGlyph className="ic-coin--lg ic-spin" />
+      <span>{label}</span>
+    </div>
   );
 }
 
 export function ServerUnavailable() {
   return (
-    <Container className="py-5" style={{ maxWidth: "40rem" }}>
-      <Alert variant="warning">
-        <Alert.Heading>No se puede conectar con el servidor</Alert.Heading>
-        <p className="mb-3">
-          La aplicacion no ha podido contactar con la API. Puede tratarse de un
-          corte momentaneo de conexion.
-        </p>
-        <Button variant="outline-dark" onClick={() => window.location.reload()}>
-          Reintentar
-        </Button>
-      </Alert>
-    </Container>
+    <div className="ic-container py-5" style={{ maxWidth: "42rem" }}>
+      <EmptyState
+        tone="danger"
+        icon="⚡"
+        title="No se puede conectar con el servidor"
+        action={
+          <button type="button" className="btn btn-dark" onClick={() => window.location.reload()}>
+            Reintentar
+          </button>
+        }
+      >
+        La aplicación no ha podido contactar con la API. Puede tratarse de un corte
+        momentáneo de conexión.
+      </EmptyState>
+    </div>
   );
 }
 
 /**
  * Guardias de ruta.
  *
- * Antes el control de acceso al panel de administracion consistia en comprobar
- * que el nombre de pila del usuario fuese "admin", y solo en el cliente. Ahora
- * el rol viene del servidor, que ademas lo vuelve a comprobar en cada peticion:
- * esto es unicamente para no ensenar una pantalla que va a fallar.
+ * El rol viene del servidor, que ademas lo vuelve a comprobar en cada
+ * peticion: esto es unicamente para no ensenar una pantalla que va a fallar.
  */
 export function RequireAuth({ children }) {
   const { status } = useSession();

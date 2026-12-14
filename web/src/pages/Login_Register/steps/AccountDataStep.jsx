@@ -7,10 +7,10 @@ import InputGroup from "react-bootstrap/InputGroup";
 import OverlayTrigger from "react-bootstrap/OverlayTrigger";
 import Row from "react-bootstrap/Row";
 import Tooltip from "react-bootstrap/Tooltip";
-import * as Icons from "react-bootstrap-icons";
 import { Formik } from "formik";
 
 import { useSecurityQuestions } from "../../../hooks/useSession";
+import { ArrowLeft, ArrowRight, Eye, EyeSlash } from "../../../lib/icons";
 import FormErrorAlert from "./FormErrorAlert";
 import { accountSchema } from "./schemas";
 
@@ -39,11 +39,11 @@ export default function AccountDataStep({ initialValues, onSubmit, onBack }) {
       validateOnBlur={false}
     >
       {({ handleSubmit, handleChange, values, touched, errors, submitCount }) => (
-        <Form className="mx-5 my-5" noValidate onSubmit={handleSubmit}>
-          <h1 className="fs-3 fw-bold">Informacion sobre la cuenta</h1>
+        <Form noValidate onSubmit={handleSubmit}>
+          <h2 className="h4 fw-bold mb-3">Tu cuenta</h2>
           <Row className="mb-3">
             <Form.Group as={Col} md="12" controlId="validationEmail">
-              <Form.Label>Correo Electronico</Form.Label>
+              <Form.Label>Correo electrónico</Form.Label>
               <Form.Control
                 type="email"
                 name="email"
@@ -76,7 +76,7 @@ export default function AccountDataStep({ initialValues, onSubmit, onBack }) {
                 }
                 aria-required="true"
               />
-              <small className="ml-2 text-muted" id="infousername">
+              <small className="form-text d-block mt-1" id="infousername">
                 Este nombre te identificará dentro de infoChange
               </small>
               <Form.Control.Feedback type="invalid" id="usernameError">
@@ -108,7 +108,7 @@ export default function AccountDataStep({ initialValues, onSubmit, onBack }) {
                   >
                     <Button
                       type="button"
-                      variant="dark"
+                      variant="light"
                       onClick={togglePasswordVisibility}
                       aria-label={
                         showPassword
@@ -116,7 +116,7 @@ export default function AccountDataStep({ initialValues, onSubmit, onBack }) {
                           : "Mostrar contraseña"
                       }
                     >
-                      {showPassword ? <Icons.Eye /> : <Icons.EyeSlash />}
+                      {showPassword ? <EyeSlash aria-hidden="true" /> : <Eye aria-hidden="true" />}
                     </Button>
                   </OverlayTrigger>
                 </div>
@@ -124,12 +124,12 @@ export default function AccountDataStep({ initialValues, onSubmit, onBack }) {
                   {errors.password}
                 </Form.Control.Feedback>
               </InputGroup>
-              <small className="ml-2 text-muted" id="infopassword">
+              <small className="form-text d-block mt-1" id="infopassword">
                 Debe tener minimo 10 caracteres y combinar letras y números.
               </small>
             </Form.Group>
             <Form.Group as={Col} md="6" controlId="validationRepeatPassword">
-              <Form.Label>Repite tu Contraseña</Form.Label>
+              <Form.Label>Repite la contraseña</Form.Label>
 
               <Form.Control
                 type={showPassword ? "text" : "password"}
@@ -149,14 +149,14 @@ export default function AccountDataStep({ initialValues, onSubmit, onBack }) {
               </Form.Control.Feedback>
             </Form.Group>
           </Row>
-          <Row className="mb-5">
+          <Row className="mb-3">
             <Form.Group
               className="mb-1"
               as={Col}
               md="12"
               controlId="validationSecurityQuestion"
             >
-              <Form.Label>Pregunta de seguridad:</Form.Label>
+              <Form.Label>Pregunta de seguridad</Form.Label>
               <Form.Select
                 name="securityQuestionId"
                 value={values.securityQuestionId}
@@ -194,7 +194,7 @@ export default function AccountDataStep({ initialValues, onSubmit, onBack }) {
               md="12"
               controlId="validationSecurityQuestionText"
             >
-              <Form.Label>Respuesta:</Form.Label>
+              <Form.Label>Respuesta</Form.Label>
               <Form.Control
                 type="text"
                 name="securityAnswer"
@@ -216,17 +216,12 @@ export default function AccountDataStep({ initialValues, onSubmit, onBack }) {
 
           <FormErrorAlert submitCount={submitCount} errors={errors} />
 
-          <div className="d-flex justify-content-center">
-            <Button
-              type="button"
-              className="mx-1"
-              onClick={onBack}
-              variant="outline-primary"
-            >
-              Paso Anterior
+          <div className="d-flex justify-content-between gap-2 mt-4">
+            <Button type="button" onClick={onBack} variant="light">
+              <ArrowLeft aria-hidden="true" /> Anterior
             </Button>
-            <Button className="mx-1" type="submit">
-              Siguiente Paso
+            <Button type="submit">
+              Siguiente <ArrowRight aria-hidden="true" />
             </Button>
           </div>
         </Form>

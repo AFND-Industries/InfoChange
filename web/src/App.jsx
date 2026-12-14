@@ -28,11 +28,14 @@ const Admin = lazy(() => import("./pages/admin/Admin"));
 const Unknown = lazy(() => import("./pages/Unknown"));
 
 /** Cabecera y pie compartidos por las pantallas con navegacion. */
-function Shell({ children }) {
+function Shell({ children, bare = false }) {
   return (
     <>
+      <a className="ic-skip-link" href="#contenido">
+        Saltar al contenido
+      </a>
       <Header />
-      <main id="main_div" style={{ minHeight: "80vh" }}>
+      <main id="contenido" className={bare ? "ic-main ic-main--bare" : "ic-main"}>
         {children}
       </main>
       <Footer />
@@ -42,7 +45,7 @@ function Shell({ children }) {
 
 export default function App() {
   return (
-    <div className="d-flex flex-column min-vh-100">
+    <div className="d-flex flex-column flex-grow-1">
       <TransferWatcher />
 
       <Suspense fallback={<FullPageSpinner />}>
@@ -50,7 +53,7 @@ export default function App() {
           <Route
             path="/"
             element={
-              <Shell>
+              <Shell bare>
                 <Welcome />
               </Shell>
             }
@@ -127,7 +130,14 @@ export default function App() {
             }
           />
 
-          <Route path="*" element={<Unknown />} />
+          <Route
+            path="*"
+            element={
+              <Shell>
+                <Unknown />
+              </Shell>
+            }
+          />
         </Routes>
       </Suspense>
     </div>

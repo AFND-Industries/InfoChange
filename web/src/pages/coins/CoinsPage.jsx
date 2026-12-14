@@ -1,243 +1,301 @@
 import { useMemo, useState } from "react";
-import { FilterMatchMode } from "primereact/api";
-import { Button } from "primereact/button";
-import { Column } from "primereact/column";
-import { DataTable } from "primereact/datatable";
-import { InputText } from "primereact/inputtext";
-import Alert from "react-bootstrap/Alert";
 import Spinner from "react-bootstrap/Spinner";
 import { useNavigate } from "react-router-dom";
 
+import AssetLogo from "../../components/ui/AssetLogo";
+import DeltaBadge from "../../components/ui/DeltaBadge";
+import EmptyState from "../../components/ui/EmptyState";
+import PageHeader from "../../components/ui/PageHeader";
+import Panel from "../../components/ui/Panel";
+import StatTile from "../../components/ui/StatTile";
 import { useCoins } from "../../hooks/useMarket";
-import {
-  formatAsset,
-  formatDateTime,
-  formatPercent,
-  formatPrice,
-} from "../../lib/format";
+import { formatDateTime, formatPrice } from "../../lib/format";
+import { CaretDownFill, CaretUpFill, Search, X } from "../../lib/icons";
 
-import "primeicons/primeicons.css";
-import "./row.css";
+const PAGE_SIZES = [25, 50, 100];
 
-const emptyFilters = () => ({
-  global: { value: null, matchMode: FilterMatchMode.CONTAINS },
-});
+const oneDecimal = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 1 });
 
-/**
- * Logo de la moneda con imagen de reserva mientras carga.
- *
- * La version anterior conseguia el mismo efecto buscando la imagen hermana con
- * `querySelector` desde el manejador `onLoad` y cambiandole las clases.
- */
-function CoinLogo({ src, name }) {
-  const [loaded, setLoaded] = useState(false);
-
-  return (
-    <>
-      {loaded ? null : (
-        <img
-          src="/favicon.ico"
-          alt="Imagen de carga"
-          className="img-fluid pe-1"
-          style={{ maxWidth: "50px" }}
-        />
-      )}
-      <img
-        src={src}
-        alt={`Logo de ${name}`}
-        className={`img-fluid pe-1${loaded ? "" : " d-none"}`}
-        style={{ maxWidth: "50px" }}
-        onLoad={() => setLoaded(true)}
-      />
-    </>
-  );
+/** "1.351,2 M $" en lugar del "1351,2 MUS$" que produce `notation: compact`. */
+function compactUsd(value) {
+  if (!Number.isFinite(value)) return "—";
+  if (value >= 1e6) return `${oneDecimal.format(value / 1e6)} M $`;
+  if (value >= 1e3) return `${oneDecimal.format(value / 1e3)} k $`;
+  return `${oneDecimal.format(value)} $`;
 }
 
+const COLUMNS = [
+  { key: "name", label: "Moneda", numeric: false },
+  { key: "price", label: "Precio", numeric: true },
+  { key: "change", label: "24 h", numeric: true },
+  { key: "volume", label: "Volumen 24 h", numeric: true, hideSm: true },
+];
+
+/**
+ * Listado de monedas. Sustituye a la DataTable de PrimeReact, que era el unico
+ * uso de la libreria (y de su juego de iconos) en toda la aplicacion y se
+ * pintaba sin tema. Esta tabla ordena, filtra y pagina en local, y cada fila
+ * es navegable con teclado.
+ */
 export default function CoinsPage() {
   const navigate = useNavigate();
   const { data, isPending, error } = useCoins();
-  const [filters, setFilters] = useState(emptyFilters);
-  const [globalFilterValue, setGlobalFilterValue] = useState("");
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState({ key: "volume", dir: -1 });
+  const [pageSize, setPageSize] = useState(PAGE_SIZES[0]);
+  const [page, setPage] = useState(0);
 
-  /**
-   * Los importes llegan como cadena, y PrimeReact ordenaria "9" por encima de
-   * "10". Se anade una copia numerica de cada columna ordenable.
-   */
   const rows = useMemo(
     () =>
       (data?.coins ?? []).map((coin) => ({
         ...coin,
         priceValue: Number(coin.price),
         changeValue: Number(coin.priceChangePercent),
-        volumeValue: Number(coin.volume),
+        volumeValue: Number(coin.quoteVolume ?? coin.volume),
       })),
     [data],
   );
 
-  const onGlobalFilterChange = (event) => {
-    const { value } = event.target;
-    setGlobalFilterValue(value);
-    setFilters({ global: { value, matchMode: FilterMatchMode.CONTAINS } });
+  const filtered = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    // Se busca por nombre o por el simbolo que se ve (BTC), no por el par
+    // completo (BTCUSDT): buscar "usdt" devolvia todas las filas.
+    const list = needle
+      ? rows.filter(
+          (coin) =>
+            coin.name.toLowerCase().includes(needle) ||
+            coin.baseAsset.toLowerCase().includes(needle),
+        )
+      : rows;
+
+    const valueOf = {
+      name: (coin) => coin.name.toLowerCase(),
+      price: (coin) => coin.priceValue,
+      change: (coin) => coin.changeValue,
+      volume: (coin) => coin.volumeValue,
+    }[sort.key];
+
+    return [...list].sort((a, b) => {
+      const x = valueOf(a);
+      const y = valueOf(b);
+      return (x < y ? -1 : x > y ? 1 : 0) * sort.dir;
+    });
+  }, [rows, query, sort]);
+
+  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const currentPage = Math.min(page, pageCount - 1);
+  const visible = filtered.slice(currentPage * pageSize, (currentPage + 1) * pageSize);
+
+  const movers = useMemo(() => {
+    if (rows.length === 0) return null;
+    const byChange = [...rows].sort((a, b) => b.changeValue - a.changeValue);
+    return { best: byChange[0], worst: byChange[byChange.length - 1] };
+  }, [rows]);
+
+  const toggleSort = (key) => {
+    setSort((current) =>
+      current.key === key ? { key, dir: -current.dir } : { key, dir: key === "name" ? 1 : -1 },
+    );
+    setPage(0);
   };
 
-  const clearFilters = () => {
-    setFilters(emptyFilters());
-    setGlobalFilterValue("");
-  };
-
-  const onRowClick = (event) => navigate(`/coins/${event.data.baseAsset}`);
-
-  const header = (
-    <div className="d-flex justify-content-between" role="search">
-      <Button
-        type="button"
-        icon="pi pi-filter-slash"
-        label="Limpiar"
-        className="p-button-outlined rounded clear-button btn-clear d-flex justify-content-center"
-        onClick={clearFilters}
-        aria-label="Limpiar filtros"
-      />
-      <span className="p-input-icon-left mx-2 search-input">
-        <i className="pi pi-search mx-2" aria-hidden="true" />
-        <InputText
-          value={globalFilterValue}
-          onChange={onGlobalFilterChange}
-          placeholder="Buscar por nombre o símbolo"
-          style={{ paddingLeft: "30px" }}
-          aria-label="Buscar por nombre o símbolo"
-          className="search-input"
-        />
-      </span>
-    </div>
-  );
-
-  const nameTemplate = (coin) => (
-    <div className="d-flex align-items-center" style={{ width: "25%" }}>
-      <CoinLogo src={coin.logo} name={coin.name} />
-      <div>
-        <span className="coin-name p-2 small">
-          <strong>{coin.name}</strong>
-        </span>
-        <span className="coin-symbol text-gray small">{coin.baseAsset}</span>
-      </div>
-    </div>
-  );
-
-  const changeTemplate = (coin) => (
-    <div>
-      <span
-        className={coin.changeValue < 0 ? "red-text" : "green-text"}
-        style={{ fontWeight: "bold" }}
-      >
-        {formatPercent(coin.priceChangePercent)}
-      </span>
-    </div>
-  );
+  const open = (coin) => navigate(`/coins/${coin.baseAsset}`);
 
   return (
-    <div style={{ minHeight: "80vh" }}>
-      <h1 className=" m-3 mt-4 fs-1">Listado de todas las Criptomonedas</h1>
-      <h2 className="text-secondary m-3 mb-5 fs-5">
-        Consulta la información de las criptomonedas más populares en el mercado
-        en tiempo real
-      </h2>
-      <span className=" h6 text-secondary m-3">
-        Última actualización de la base de datos:{" "}
-        {data ? formatDateTime(data.updatedAt) : "-"}
-      </span>
+    <div className="ic-container">
+      <PageHeader
+        eyebrow={data ? `Actualizado ${formatDateTime(data.updatedAt)}` : "Mercado"}
+        title="Monedas"
+        subtitle="Cotización, variación y volumen de las criptomonedas que cotizan contra el dólar, al momento."
+      />
 
-      {error ? (
-        <Alert variant="danger" className="m-3">
-          {error.message}
-        </Alert>
+      {movers ? (
+        <div className="row g-3 mb-4">
+          <div className="col-md-4">
+            <StatTile label="Monedas listadas" value={rows.length} accent="var(--ic-cyan)" />
+          </div>
+          <div className="col-md-4">
+            <StatTile
+              label={`Más sube · ${movers.best.baseAsset}`}
+              value={formatPrice(movers.best.price)}
+              delta={movers.best.changeValue}
+              accent="var(--ic-up)"
+            />
+          </div>
+          <div className="col-md-4">
+            <StatTile
+              label={`Más baja · ${movers.worst.baseAsset}`}
+              value={formatPrice(movers.worst.price)}
+              delta={movers.worst.changeValue}
+              accent="var(--ic-down)"
+            />
+          </div>
+        </div>
       ) : null}
 
-      {isPending ? (
-        <div className="d-flex justify-content-center py-5">
-          <Spinner animation="border" role="status" variant="primary">
-            <span className="visually-hidden">Cargando monedas...</span>
-          </Spinner>
-        </div>
+      {error ? (
+        <EmptyState tone="danger" title="No se ha podido cargar el mercado">
+          {error.message}
+        </EmptyState>
       ) : (
-        <div className="border rounded m-3 data-table-body">
-          <DataTable
-            value={rows}
-            dataKey="symbol"
-            paginator
-            rows={5}
-            rowsPerPageOptions={[5, 10, 25, 50]}
-            tableStyle={{ minWidth: "30rem" }}
-            filters={filters}
-            // El "simbolo" que se busca es el que se ve en la tabla: `symbol`
-            // es el par completo (BTCUSDT), asi que buscar "USDT" devolvia
-            // todas las filas.
-            globalFilterFields={["name", "baseAsset"]}
-            header={header}
-            onRowClick={onRowClick}
-            rowClassName={"row-data-tables hover-row"}
-            sortField="priceValue"
-            sortOrder={-1}
-            size="small"
-            selectionMode={"single"}
-            aria-label="Tabla de datos de monedas"
-            pageLinkSize={3}
-            tabIndex="0"
-            emptyMessage="No se encontraron resultados"
-            pt={{
-              paginator: {
-                // El nombre accesible tiene que ir en el elemento enfocable: la
-                // raiz del Dropdown es un <div> sin rol, donde `aria-label` no
-                // se expone. El foco lo recibe el input oculto (`input`), que
-                // ademas trae de serie una etiqueta en ingles a la que hay que
-                // ganarle la partida.
-                RPPDropdown: {
-                  input: { "aria-label": "Filas por página" },
-                },
-              },
-            }}
-          >
-            <Column
-              field="name"
-              body={nameTemplate}
-              header="Nombre"
-              sortable
-              headerStyle={{ position: "sticky", left: 0 }}
-              bodyStyle={{
-                position: "sticky",
-                left: 0,
-                zIndex: 1,
-                backgroundColor: "#fff",
-              }}
-              className="hover-column sticky-column"
-              style={{ width: "25%" }}
-            />
-            <Column
-              field="priceChangePercent"
-              sortField="changeValue"
-              body={changeTemplate}
-              sortable
-              header="Porcentaje de cambio"
-              style={{ width: "25%" }}
-            />
-            <Column
-              field="volume"
-              sortField="volumeValue"
-              body={(coin) => <div>{formatAsset(coin.volume, 2)}</div>}
-              sortable
-              header="Volumen"
-              style={{ width: "25%" }}
-            />
-            <Column
-              field="price"
-              sortField="priceValue"
-              body={(coin) => <div>{formatPrice(coin.price)}</div>}
-              sortable
-              header="Precio"
-              style={{ width: "25%" }}
-            />
-          </DataTable>
-        </div>
+        <Panel flush>
+          <div className="d-flex flex-wrap gap-2 align-items-center justify-content-between p-3 border-bottom border-2">
+            <div className="ic-search flex-grow-1" role="search" style={{ maxWidth: "26rem" }}>
+              <label htmlFor="coin-search" className="visually-hidden">
+                Buscar por nombre o símbolo
+              </label>
+              <Search className="ic-search__icon ic-search__icon--flush" aria-hidden="true" />
+              <input
+                id="coin-search"
+                type="search"
+                className="form-control"
+                placeholder="Buscar por nombre o símbolo"
+                value={query}
+                onChange={(event) => {
+                  setQuery(event.target.value);
+                  setPage(0);
+                }}
+              />
+            </div>
+            {query ? (
+              <button type="button" className="btn btn-sm btn-light" onClick={() => setQuery("")}>
+                <X aria-hidden="true" /> Limpiar
+              </button>
+            ) : null}
+          </div>
+
+          {isPending ? (
+            <div className="d-flex justify-content-center py-5">
+              <Spinner animation="border" role="status">
+                <span className="visually-hidden">Cargando monedas…</span>
+              </Spinner>
+            </div>
+          ) : visible.length === 0 ? (
+            <div className="p-4">
+              <EmptyState icon="🔍" title="Ninguna moneda coincide">
+                Prueba con otro nombre o símbolo.
+              </EmptyState>
+            </div>
+          ) : (
+            <div className="ic-table-wrap">
+              <table className="ic-table">
+                <caption className="visually-hidden">
+                  Monedas. Pulsa una fila para ver su ficha.
+                </caption>
+                <thead>
+                  <tr>
+                    {COLUMNS.map((column) => {
+                      const active = sort.key === column.key;
+                      return (
+                        <th
+                          key={column.key}
+                          scope="col"
+                          className={`${column.numeric ? "is-num" : "ic-table__sticky"}${column.hideSm ? " d-none d-md-table-cell" : ""}`}
+                          aria-sort={active ? (sort.dir === 1 ? "ascending" : "descending") : "none"}
+                        >
+                          <button type="button" onClick={() => toggleSort(column.key)}>
+                            {column.label}
+                            {active ? (
+                              sort.dir === 1 ? (
+                                <CaretUpFill aria-hidden="true" />
+                              ) : (
+                                <CaretDownFill aria-hidden="true" />
+                              )
+                            ) : null}
+                          </button>
+                        </th>
+                      );
+                    })}
+                  </tr>
+                </thead>
+                <tbody>
+                  {visible.map((coin) => (
+                    <tr
+                      key={coin.symbol}
+                      tabIndex={0}
+                      onClick={() => open(coin)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          open(coin);
+                        }
+                      }}
+                      aria-label={`${coin.name}, ver ficha`}
+                    >
+                      <td className="ic-table__sticky">
+                        <span className="d-flex align-items-center gap-2">
+                          <AssetLogo token={coin} asset={coin.baseAsset} size={30} />
+                          <span className="d-flex flex-column">
+                            <strong className="lh-sm">{coin.name}</strong>
+                            <span className="small text-secondary ic-mono">{coin.baseAsset}</span>
+                          </span>
+                        </span>
+                      </td>
+                      <td className="is-num">{formatPrice(coin.price)}</td>
+                      <td className="is-num">
+                        <DeltaBadge value={coin.priceChangePercent} />
+                      </td>
+                      <td className="is-num d-none d-md-table-cell">
+                        {compactUsd(coin.volumeValue)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          <div className="ic-pager">
+            <span className="text-secondary">
+              {filtered.length === 0
+                ? "0 monedas"
+                : `${currentPage * pageSize + 1}–${Math.min(filtered.length, (currentPage + 1) * pageSize)} de ${filtered.length}`}
+            </span>
+            <div className="d-flex align-items-center gap-2">
+              <label htmlFor="page-size" className="small text-secondary">
+                Filas
+              </label>
+              <select
+                id="page-size"
+                className="form-select form-select-sm w-auto"
+                value={pageSize}
+                onChange={(event) => {
+                  setPageSize(Number(event.target.value));
+                  setPage(0);
+                }}
+              >
+                {PAGE_SIZES.map((size) => (
+                  <option key={size} value={size}>
+                    {size}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                className="btn btn-sm btn-light"
+                disabled={currentPage === 0}
+                onClick={() => setPage(currentPage - 1)}
+              >
+                Anterior
+              </button>
+              <span className="ic-mono small">
+                {currentPage + 1}/{pageCount}
+              </span>
+              <button
+                type="button"
+                className="btn btn-sm btn-light"
+                disabled={currentPage >= pageCount - 1}
+                onClick={() => setPage(currentPage + 1)}
+              >
+                Siguiente
+              </button>
+            </div>
+          </div>
+        </Panel>
       )}
+      <p className="small text-secondary mt-3 mb-0">
+        Volumen en dólares de las últimas 24 h. Datos de Binance.
+      </p>
     </div>
   );
 }

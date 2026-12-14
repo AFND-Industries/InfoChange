@@ -1,19 +1,22 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { XLg } from "react-bootstrap-icons";
 
-import Banner from "../../assets/payment_banner.png";
+import AuthLayout from "../../components/AuthLayout";
 import BusyOverlay from "../../components/BusyOverlay";
+import EmptyState from "../../components/ui/EmptyState";
+import Panel from "../../components/ui/Panel";
+import ProductBadge from "../../components/ui/ProductBadge";
 import { useSession } from "../../hooks/useSession";
 import { useDeposit, useWithdraw } from "../../hooks/useWallet";
+import { formatUsd } from "../../lib/format";
 import { useToast } from "../../providers/ToastProvider";
-
-import "./Payment.css";
-import StepList from "./StepList";
+import RegisterStepper from "../Login_Register/steps/RegisterStepper";
 import ConfirmPayment from "./steps/ConfirmPayment";
 import { CardForm, IbanForm, PaypalForm } from "./steps/DataForm";
 import PaymentCompleted from "./steps/PaymentCompleted";
 import SelectPayMethod from "./steps/SelectPayMethod";
+
+import "./payment.css";
 
 const TOTAL_STEPS = 4;
 const SETTLEMENT_ASSET = "USDT";
@@ -54,22 +57,19 @@ export default function Payment() {
 
   if (cart === null) {
     return (
-      <div className="container d-flex flex-column justify-content-center align-items-center min-vh-100">
-        <div className="card p-2">
-          <div className="card-body text-center">
-            <h3>Ups... ha ocurrido un error con tu compra</h3>
-            <h4 className="text-body-secondary">
-              La cantidad indicada no es válida. Vuelva a intentarlo desde su
-              cartera.
-            </h4>
-            <Link to={"/dashboard"}>
-              <button className="btn btn-outline-danger">
-                Volver al panel de control
-              </button>
+      <AuthLayout back={{ to: "/dashboard?tab=cartera", label: "Volver a la cartera" }}>
+        <EmptyState
+          tone="danger"
+          title="No hay ninguna operación en curso"
+          action={
+            <Link to="/dashboard" className="btn btn-dark">
+              Ir a mi cartera
             </Link>
-          </div>
-        </div>
-      </div>
+          }
+        >
+          La cantidad indicada no es válida. Vuelve a intentarlo desde tu cartera.
+        </EmptyState>
+      </AuthLayout>
     );
   }
 
@@ -110,88 +110,62 @@ export default function Payment() {
     }
   };
 
+  const steps = [
+    "Método",
+    "Datos",
+    "Revisión",
+    isDeposit ? "Ingreso hecho" : "Retirada hecha",
+  ];
+
   return (
-    <div className="anim-gradient">
+    <AuthLayout
+      wide
+      back={
+        step === TOTAL_STEPS ? null : { to: "/dashboard?tab=cartera", label: "Cancelar" }
+      }
+    >
       <BusyOverlay
         show={mutation.isPending}
-        label={isDeposit ? "Procesando el pago..." : "Procesando la retirada..."}
+        label={isDeposit ? "Procesando el pago…" : "Procesando la retirada…"}
       />
 
-      <div className="container d-flex flex-column justify-content-center min-vh-100">
-        <div className="card p-2 mb-3 mt-5">
-          <div className="card-body">
-            <div className="container d-flex align-items-center">
-              <img
-                className="mb-3 me-3"
-                alt="InfoPay banner"
-                src={Banner}
-                width={"25%"}
-              />
-              <h1 className="fs-3">
-                Plataforma de pago InfoPay
-                <span className="fs-6">&reg;</span>
-              </h1>
-
-              <Link
-                to={"/dashboard"}
-                className={"ms-auto" + (step === TOTAL_STEPS ? " d-none" : "")}
-              >
-                <button className="btn btn-outline-danger text-center">
-                  <XLg className="me-2" />
-                  <span className="d-sm-inline d-none">
-                    Cancelar {isDeposit ? "pago" : "ingreso"}
-                  </span>
-                </button>
-              </Link>
-            </div>
-            <div className="row mb-3 g-4">
-              <StepList action={cart.action} current={step} />
-              <main className="col-md-8">
-                <h2 className="fs-4">Paso {step}</h2>
-                <div className="mb-3">
-                  {step === 1 ? (
-                    <SelectPayMethod action={cart.action} onSelect={selectMethod} />
-                  ) : step === 2 ? (
-                    <DataStep
-                      method={method}
-                      onSubmit={(filled) => {
-                        setMethod(filled);
-                        setStep(3);
-                      }}
-                      onBack={backToMethods}
-                    />
-                  ) : step === 3 ? (
-                    <ConfirmPayment
-                      cart={cart}
-                      method={method}
-                      available={available}
-                      error={mutation.isError ? mutation.error.message : null}
-                      pending={mutation.isPending}
-                      onConfirm={confirm}
-                      onBack={backToForm}
-                    />
-                  ) : (
-                    <PaymentCompleted cart={cart} />
-                  )}
-                </div>
-              </main>
-            </div>
-            <section className="progress">
-              <div
-                role="progressbar"
-                aria-label="Barra de progreso"
-                aria-valuemin={1}
-                aria-valuemax={TOTAL_STEPS}
-                aria-valuenow={step}
-                className="progress-bar"
-                style={{ width: `${(step / TOTAL_STEPS) * 100}%` }}
-              ></div>
-            </section>
-          </div>
+      <div className="ic-pay-head">
+        <ProductBadge product="pay" tagline="Pasarela de pago simulada" />
+        <div className="ic-pay-amount">
+          <span className="ic-eyebrow mb-0">{isDeposit ? "Vas a añadir" : "Vas a retirar"}</span>
+          <span className="ic-numeric">{formatUsd(cart.amount)}</span>
         </div>
-        <p className="text-center text-light">AFND Industries 2024 &copy;</p>
       </div>
-    </div>
+
+      <Panel>
+        <RegisterStepper steps={steps} activeStep={step - 1} accent="var(--ic-pay)" />
+
+        {step === 1 ? (
+          <SelectPayMethod action={cart.action} onSelect={selectMethod} />
+        ) : step === 2 ? (
+          <DataStep
+            method={method}
+            onSubmit={(filled) => {
+              setMethod(filled);
+              setStep(3);
+            }}
+            onBack={backToMethods}
+          />
+        ) : step === 3 ? (
+          <ConfirmPayment
+            cart={cart}
+            method={method}
+            available={available}
+            error={mutation.isError ? mutation.error.message : null}
+            pending={mutation.isPending}
+            onConfirm={confirm}
+            onBack={backToForm}
+          />
+        ) : (
+          <PaymentCompleted cart={cart} />
+        )}
+      </Panel>
+    </AuthLayout>
   );
 }
 

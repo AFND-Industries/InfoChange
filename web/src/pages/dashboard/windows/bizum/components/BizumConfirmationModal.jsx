@@ -2,42 +2,32 @@ import Button from "react-bootstrap/Button";
 import Modal from "react-bootstrap/Modal";
 
 import { formatUsd } from "../../../../../lib/format";
+import UserItem from "./UserItem";
 
-/**
- * Confirmacion de una transferencia.
- *
- * Antes era un `div.modal` vacio al que se le escribia el titulo y el cuerpo
- * con `innerHTML`, y al que se le enganchaba el `onclick` del boton buscando el
- * elemento por su identificador. Ahora recibe lo que tiene que ensenar.
- */
-export default function BizumConfirmationModal({
-  show,
-  onHide,
-  recipient,
-  amount,
-  onConfirm,
-}) {
+/** Confirmacion de una transferencia: a quien y cuanto, antes de enviar. */
+export default function BizumConfirmationModal({ show, onHide, recipient, amount, onConfirm }) {
   return (
-    <Modal show={show} onHide={onHide} aria-labelledby="bizum-confirmation-modal-title">
+    <Modal show={show} onHide={onHide} centered aria-labelledby="bizum-confirmation-modal-title">
       <Modal.Header closeButton>
-        <Modal.Title
-          as="h1"
-          id="bizum-confirmation-modal-title"
-          className="fs-5"
-        >
-          ¿Estás seguro de que quieres hacer un Bizum?
+        <Modal.Title as="h2" id="bizum-confirmation-modal-title" className="fs-5">
+          Confirmar bizum
         </Modal.Title>
       </Modal.Header>
       <Modal.Body>
-        Estás a punto de hacer un <b>bizum</b> de <b>{formatUsd(amount)}</b> a{" "}
-        <b>{recipient?.username}</b>
+        <p className="ic-eyebrow">Vas a enviar</p>
+        <p className="display-6 fw-semibold ic-numeric mb-3">{formatUsd(amount)}</p>
+        <p className="ic-eyebrow">A</p>
+        {recipient ? <UserItem user={recipient} as="div" /> : null}
+        <p className="text-secondary small mt-3 mb-0">
+          Las transferencias no se pueden deshacer.
+        </p>
       </Modal.Body>
       <Modal.Footer>
-        <Button variant="success" onClick={onConfirm}>
-          Confirmar
-        </Button>
-        <Button variant="danger" onClick={onHide}>
+        <Button variant="light" onClick={onHide}>
           Cancelar
+        </Button>
+        <Button className="ic-btn-bizum" onClick={onConfirm} autoFocus>
+          Enviar
         </Button>
       </Modal.Footer>
     </Modal>

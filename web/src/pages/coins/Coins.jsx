@@ -3,6 +3,8 @@ import { Route, Routes } from "react-router-dom";
 import CoinInfo from "./CoinInfo";
 import CoinsPage from "./CoinsPage";
 
+import "./coins.css";
+
 /**
  * Punto de entrada de la seccion de monedas. Antes esta pantalla decidia que
  * mostrar leyendo `window.location.pathname` a mano; ahora son dos rutas

@@ -1,0 +1,71 @@
+.ic-profile-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 1.25rem 1.5rem;
+  background: var(--ic-cyan);
+  color: #121212;
+  border: var(--ic-border);
+  border-radius: var(--ic-radius-lg);
+  box-shadow: var(--ic-shadow);
+}
+
+.ic-profile-card .ic-tag {
+  background: #fffdf8;
+  color: #121212;
+  border-color: #121212;
+}
+
+
+.ic-btn-bizum {
+  --ic-btn-bg: var(--ic-bizum);
+  --ic-btn-fg: #121212;
+}
+
+.ic-combo {
+  position: relative;
+}
+
+.ic-combo__list {
+  position: absolute;
+  z-index: 20;
+  left: 0;
+  right: 0;
+  top: calc(100% - 1.6rem);
+  margin: 0;
+  padding: 0.35rem;
+  list-style: none;
+  background: var(--ic-surface);
+  border: var(--ic-border);
+  border-radius: var(--ic-radius);
+  box-shadow: var(--ic-shadow);
+}
+
+.ic-user-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.45rem 0.55rem;
+  border-radius: var(--ic-radius-sm);
+}
+
+li.ic-user-item {
+  cursor: pointer;
+}
+
+li.ic-user-item:hover,
+li.ic-user-item.is-active {
+  background: color-mix(in srgb, var(--ic-bizum) 35%, transparent);
+}
+
+.ic-recipient {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.4rem 0.6rem;
+  border: var(--ic-border);
+  border-radius: var(--ic-radius);
+  background: color-mix(in srgb, var(--ic-bizum) 22%, var(--ic-surface));
+}

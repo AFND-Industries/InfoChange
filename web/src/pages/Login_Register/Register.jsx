@@ -1,9 +1,10 @@
 import { useState } from "react";
 import Alert from "react-bootstrap/Alert";
-import Button from "react-bootstrap/Button";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
+import AuthLayout from "../../components/AuthLayout";
 import BusyOverlay from "../../components/BusyOverlay";
+import Panel from "../../components/ui/Panel";
 import { useRegister } from "../../hooks/useSession";
 import { useToast } from "../../providers/ToastProvider";
 import AccountDataStep from "./steps/AccountDataStep";
@@ -12,13 +13,7 @@ import PersonalDataStep from "./steps/PersonalDataStep";
 import RegisterStepper from "./steps/RegisterStepper";
 import { dialCodeFor } from "./steps/countries";
 
-import "./login.css";
-
-const STEPS = [
-  "Informacion Personal",
-  "Informacion sobre la cuenta",
-  "Datos de facturación",
-];
+const STEPS = ["Información personal", "Tu cuenta", "Facturación"];
 
 const EMPTY_PERSONAL = {
   firstName: "",
@@ -119,72 +114,65 @@ export default function Register() {
   };
 
   return (
-    <>
-      <div className="anim_gradient container-fluid min-vh-100 ">
-        <header>
-          <Button className="mt-2" onClick={() => navigate("/")}>
-            Volver Inicio
-          </Button>
-        </header>
-        <nav className="row align-content-center justify-content-center ">
-          <div
-            className="col-11 col-sm-10 col-md-8 col-lg-5 my-5 rounded-3"
-            style={{ backgroundColor: "white" }}
-          >
-            <RegisterStepper steps={STEPS} activeStep={activeStep} />
-          </div>
-        </nav>
-        <main className="row d-flex  align-content-center justify-content-center ">
-          <div
-            className="col-11 col-sm-10 col-md-8 col-lg-5 h-100 rounded-1"
-            style={{ backgroundColor: "white" }}
-          >
-            {register.isError ? (
-              <Alert
-                variant="danger"
-                className="mx-5 mt-5 mb-0"
-                dismissible
-                closeLabel="Cerrar alerta"
-                onClose={() => register.reset()}
-              >
-                {register.error.message}
-                {register.error.details?.length ? (
-                  <ul className="mt-2 mb-0 ps-3">
-                    {register.error.details.map((detail, index) => (
-                      <li key={`${detail.field}-${index}`}>{detail.message}</li>
-                    ))}
-                  </ul>
-                ) : null}
-              </Alert>
-            ) : null}
+    <AuthLayout wide>
+      <BusyOverlay show={register.isPending} label="Creando tu cuenta…" />
 
-            {activeStep === 0 ? (
-              <PersonalDataStep
-                initialValues={personal}
-                onSubmit={handlePersonalSubmit}
-              />
-            ) : null}
-
-            {activeStep === 1 ? (
-              <AccountDataStep
-                initialValues={account}
-                onSubmit={handleAccountSubmit}
-                onBack={handleBack}
-              />
-            ) : null}
-
-            {activeStep === 2 ? (
-              <BillingDataStep
-                initialValues={billing}
-                onSubmit={handleBillingSubmit}
-                onBack={handleBack}
-              />
-            ) : null}
-          </div>
-        </main>
+      <div className="row g-4 align-items-end mb-4">
+        <div className="col-md-7">
+          <p className="ic-eyebrow">Alta gratuita · 10.000 USDT de regalo</p>
+          <h1 className="display-5 fw-bold mb-0" style={{ letterSpacing: "-0.03em" }}>
+            Crea tu cuenta
+          </h1>
+        </div>
+        <div className="col-md-5 text-md-end">
+          ¿Ya tienes cuenta?{" "}
+          <Link to="/login" className="ic-link-arrow">
+            Entra
+          </Link>
+        </div>
       </div>
 
-      <BusyOverlay show={register.isPending} label="Creando tu cuenta..." />
-    </>
+      <Panel>
+        <RegisterStepper steps={STEPS} activeStep={activeStep} />
+
+        {register.isError ? (
+          <Alert
+            variant="danger"
+            dismissible
+            closeLabel="Cerrar alerta"
+            onClose={() => register.reset()}
+          >
+            {register.error.message}
+            {register.error.details?.length ? (
+              <ul className="mt-2 mb-0 ps-3">
+                {register.error.details.map((detail, index) => (
+                  <li key={`${detail.field}-${index}`}>{detail.message}</li>
+                ))}
+              </ul>
+            ) : null}
+          </Alert>
+        ) : null}
+
+        {activeStep === 0 ? (
+          <PersonalDataStep initialValues={personal} onSubmit={handlePersonalSubmit} />
+        ) : null}
+
+        {activeStep === 1 ? (
+          <AccountDataStep
+            initialValues={account}
+            onSubmit={handleAccountSubmit}
+            onBack={handleBack}
+          />
+        ) : null}
+
+        {activeStep === 2 ? (
+          <BillingDataStep
+            initialValues={billing}
+            onSubmit={handleBillingSubmit}
+            onBack={handleBack}
+          />
+        ) : null}
+      </Panel>
+    </AuthLayout>
   );
 }

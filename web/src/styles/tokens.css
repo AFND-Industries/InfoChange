@@ -1,0 +1,90 @@
+/*
+ * Tokens de diseno de InfoChange.
+ *
+ * El lenguaje sale de la propia marca (docs/design): la moneda del logotipo
+ * tiene una sombra dura desplazada, y cada producto tiene su color de moneda
+ * (InfoChange cian, InfoBizum morado, InfoPay naranja, Admin coral). De ahi el
+ * estilo: tinta gruesa, sombras planas sin difuminar y color por seccion.
+ */
+
+:root {
+  /* Superficies y tinta */
+  --ic-paper: #f6f1e7;
+  --ic-paper-2: #ede6d8;
+  --ic-surface: #fffdf8;
+  --ic-ink: #121212;
+  --ic-ink-soft: #4a4740;
+  --ic-muted: #7a7469;
+  --ic-grid: rgba(18, 18, 18, 0.06);
+
+  /* Colores de producto (de los SVG de docs/design) */
+  --ic-cyan: #92dce5;
+  --ic-cyan-strong: #2fb6c6;
+  --ic-bizum: #d863ff;
+  --ic-pay: #ffbe58;
+  --ic-admin: #ff7558;
+  --ic-lime: #c6f36b;
+
+  /* Mercado */
+  --ic-up: #1fae5b;
+  --ic-up-bg: #c9f2d6;
+  --ic-down: #e5383b;
+  --ic-down-bg: #ffd3cf;
+
+  /* Forma */
+  --ic-stroke: 2.5px;
+  --ic-border: var(--ic-stroke) solid var(--ic-ink);
+  --ic-shadow-color: var(--ic-ink);
+  --ic-shadow-sm: 3px 3px 0 var(--ic-shadow-color);
+  --ic-shadow: 5px 5px 0 var(--ic-shadow-color);
+  --ic-shadow-lg: 8px 8px 0 var(--ic-shadow-color);
+  --ic-radius-sm: 4px;
+  --ic-radius: 8px;
+  --ic-radius-lg: 14px;
+
+  /* Tipografia */
+  --ic-font: "Jost", "Futura", "Century Gothic", system-ui, sans-serif;
+  --ic-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+  /* Movimiento */
+  --ic-press: transform 90ms ease-out, box-shadow 90ms ease-out,
+    background-color 120ms ease-out, color 120ms ease-out;
+
+  --ic-header-h: 72px;
+  color-scheme: light;
+}
+
+/* Oscuro: la tinta pasa a ser el papel y las sombras siguen siendo planas. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ic-paper: #16140f;
+    --ic-paper-2: #1f1c16;
+    --ic-surface: #221f19;
+    --ic-ink: #f3ecdf;
+    --ic-ink-soft: #cfc6b6;
+    --ic-muted: #9a9284;
+    --ic-grid: rgba(243, 236, 223, 0.05);
+    --ic-shadow-color: #5c5446;
+    --ic-up: #3fd27b;
+    --ic-up-bg: #173a25;
+    --ic-down: #ff6b6b;
+    --ic-down-bg: #46201f;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --ic-paper: #16140f;
+  --ic-paper-2: #1f1c16;
+  --ic-surface: #221f19;
+  --ic-ink: #f3ecdf;
+  --ic-ink-soft: #cfc6b6;
+  --ic-muted: #9a9284;
+  --ic-grid: rgba(243, 236, 223, 0.05);
+  --ic-shadow-color: #5c5446;
+  --ic-up: #3fd27b;
+  --ic-up-bg: #173a25;
+  --ic-down: #ff6b6b;
+  --ic-down-bg: #46201f;
+  color-scheme: dark;
+}

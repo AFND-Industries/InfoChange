@@ -1,0 +1,212 @@
+.ic-trade-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.ic-trade-head__title {
+  font-size: clamp(1.75rem, 4vw, 2.75rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  margin: 0;
+}
+
+.ic-trade-head__price {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  padding: 0.5rem 0.9rem;
+  background: var(--ic-surface);
+  border: var(--ic-border);
+  border-radius: var(--ic-radius);
+  box-shadow: var(--ic-shadow-sm);
+}
+
+.ic-trade-head__price > .ic-numeric {
+  font-size: 1.6rem;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.ic-trade-head__price small {
+  font-size: 0.55em;
+  color: var(--ic-ink-soft);
+}
+
+.ic-chart-frame {
+  height: clamp(380px, 62vh, 620px);
+  background: var(--ic-surface);
+  border: var(--ic-border);
+  border-radius: var(--ic-radius-lg);
+  box-shadow: var(--ic-shadow);
+  overflow: hidden;
+}
+
+.ic-chart-frame .tradingview-widget-container,
+.ic-chart-frame .tradingview-widget-container > div,
+.ic-chart-frame iframe {
+  height: 100% !important;
+  width: 100% !important;
+}
+
+.tradingview-widget-copyright {
+  display: none;
+}
+
+.ic-chart-state {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: 1.5rem;
+}
+
+.ic-seg--order .ic-seg__item.is-active {
+  color: #fff;
+}
+
+.ic-order-summary {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0 0 1rem;
+  padding: 0.75rem 0.9rem;
+  background: var(--ic-paper-2);
+  border: 2px dashed color-mix(in srgb, var(--ic-ink) 40%, transparent);
+  border-radius: var(--ic-radius);
+}
+
+.ic-order-summary > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.ic-order-summary dt {
+  font-weight: 500;
+  color: var(--ic-ink-soft);
+}
+
+.ic-order-summary dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+.ic-login-cta {
+  padding: 1rem;
+  background: color-mix(in srgb, var(--ic-cyan) 25%, var(--ic-surface));
+  border: 2px dashed var(--ic-ink);
+  border-radius: var(--ic-radius);
+}
+
+.ic-market-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 0.5rem 0.5rem;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.ic-market-item {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  padding: 0.55rem 0.6rem;
+  border: 2px solid transparent;
+  border-radius: var(--ic-radius);
+  background: transparent;
+  color: var(--ic-ink);
+  text-align: left;
+}
+
+.ic-market-item:hover {
+  background: var(--ic-paper-2);
+}
+
+.ic-market-item.is-active {
+  background: var(--ic-cyan);
+  color: #121212;
+  border-color: var(--ic-ink);
+}
+
+.ic-market-item__name {
+  font-weight: 600;
+}
+
+.ic-market-item__name mark {
+  padding: 0;
+  background: var(--ic-pay);
+  color: #121212;
+}
+
+.ic-market-item__name small {
+  color: var(--ic-ink-soft);
+  font-weight: 500;
+}
+
+.ic-market-item.is-active .ic-market-item__name small {
+  color: #121212;
+}
+
+/* ---------- Cinta de cotizaciones ---------- */
+
+.ic-ticker {
+  margin-top: -28px;
+  margin-bottom: 1.75rem;
+  background: var(--ic-ink);
+  color: var(--ic-paper);
+  border-bottom: var(--ic-border);
+  overflow: hidden;
+}
+
+.ic-ticker__track {
+  display: flex;
+  width: max-content;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  animation: ic-ticker 40s linear infinite;
+}
+
+.ic-ticker:hover .ic-ticker__track,
+.ic-ticker:focus-within .ic-ticker__track {
+  animation-play-state: paused;
+}
+
+.ic-ticker a {
+  display: inline-flex;
+  gap: 0.6rem;
+  padding: 0.55rem 1.25rem;
+  color: inherit;
+  text-decoration: none;
+  border-right: 1.5px solid color-mix(in srgb, var(--ic-paper) 25%, transparent);
+  font-size: 0.9rem;
+}
+
+.ic-ticker a:hover {
+  background: var(--ic-cyan);
+  color: #121212;
+}
+
+.ic-ticker strong {
+  font-weight: 700;
+}
+
+@keyframes ic-ticker {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ic-ticker {
+    overflow-x: auto;
+  }
+
+  .ic-ticker__track {
+    animation: none;
+  }
+}

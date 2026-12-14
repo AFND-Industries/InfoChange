@@ -64,9 +64,9 @@ export default defineConfig({
   },
   build: {
     target: "es2020",
-    // Se generan para poder depurar trazas, pero sin el comentario
-    // `sourceMappingURL`: el navegador no los pide y no se anuncian.
-    sourcemap: "hidden",
+    // Sin mapas de fuente en produccion: con "hidden" se generan igualmente
+    // dentro de dist/ y Vercel los publicaria junto al resto de ficheros.
+    sourcemap: false,
     rollupOptions: {
       output: {
         /**

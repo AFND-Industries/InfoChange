@@ -1,121 +1,120 @@
 import BusyOverlay from "../../../components/BusyOverlay";
+import Panel from "../../../components/ui/Panel";
 import { useSession, useToggleUiMode } from "../../../hooks/useSession";
+import { Lightning, Mortarboard, MoonStars, Sun } from "../../../lib/icons";
+import { setThemeMode, useTheme } from "../../../lib/theme";
 import { useToast } from "../../../providers/ToastProvider";
+
+const MODES = [
+  {
+    value: 0,
+    title: "Novato",
+    icon: <Mortarboard />,
+    accent: "var(--ic-lime)",
+    points: [
+      "Gráfico simplificado con lo esencial.",
+      "Solo pares contra el dólar (USDT).",
+      "Un único campo para la cantidad.",
+      "Confirmación antes de cada operación.",
+    ],
+    note: "Recomendado si empiezas o prefieres una interfaz más accesible.",
+  },
+  {
+    value: 1,
+    title: "Profesional",
+    icon: <Lightning />,
+    accent: "var(--ic-pay)",
+    points: [
+      "Gráfico avanzado para análisis técnico.",
+      "Todos los pares disponibles.",
+      "Cantidad en el activo de destino y barra de porcentaje.",
+      "Sin confirmación: las operaciones se ejecutan al pulsar.",
+    ],
+    note: "Pensado para usuarios con experiencia.",
+  },
+];
+
+const THEMES = [
+  { value: "system", label: "Como el sistema" },
+  { value: "light", label: "Claro", icon: <Sun /> },
+  { value: "dark", label: "Oscuro", icon: <MoonStars /> },
+];
 
 export default function Configuration() {
   const { user } = useSession();
   const toggleUiMode = useToggleUiMode();
   const toast = useToast();
+  const theme = useTheme();
 
-  const isPro = user?.uiMode === 1;
+  const current = user?.uiMode === 1 ? 1 : 0;
 
-  const handleSwap = async () => {
+  const choose = async (value) => {
+    if (value === current || toggleUiMode.isPending) return;
     try {
       await toggleUiMode.mutateAsync();
+      toast.success(`Modo ${value === 1 ? "profesional" : "novato"} activado`);
     } catch (error) {
       toast.error("No se ha podido cambiar el modo", error.message);
     }
   };
 
-  const textPro = (
-    <>
-      <span>
-        Recomendamos usar el modo profesional{" "}
-        <span className="fw-bold">únicamente</span> a los usuarios más expertos.{" "}
-      </span>
-      <span>
-        Con este modo, encontrará disponible un mayor rango de pares para
-        realizar intercambios, además de contar{" "}
-      </span>
-      <span>
-        con un gráfico más profesional con el que podrá realizar un análisis
-        técnico más avanzado.{" "}
-      </span>
-      <span>
-        También contará con un método más avanzado para introducir las
-        cantidades de compra y venta deseadas,{" "}
-      </span>
-      <span>
-        ya que podrá introducir directamente la cantidad del activo que quiere
-        conseguir, además de contar con una{" "}
-      </span>
-      <span>
-        barra deslizante que le permitirá introducir un porcentaje de su capital
-        disponible.{" "}
-      </span>
-      <span>
-        Por último, con el modo profesional, para agilizar los trades,
-        <span className="fw-bold"> NO</span> se le pedirá una confirmación cada
-        vez que quiera realizar uno.
-      </span>
-    </>
-  );
-
-  const textNewbie = (
-    <>
-      <span>
-        El modo novato es ideal para usuarios{" "}
-        <span className="fw-bold">nuevos o con poca experiencia</span> en el
-        mundo{" "}
-      </span>
-      <span>
-        de las criptomonedas. En este modo, el gráfico del panel de{" "}
-        <i>Trading</i> se simplifica para mostrar la información esencial{" "}
-      </span>
-      <span>
-        además de contar con un rango de pares de intercambio limitado a los que
-        están relacionados con el dólar.{" "}
-      </span>
-      <span>
-        También, se propone un única forma simple de introducir la cantidad que
-        quiere comprar o vender.{" "}
-      </span>
-      <span>
-        Este modo es ideal para personas con algún tipo de{" "}
-        <span className="fw-bold">discapacidad</span> o que pueda verse{" "}
-      </span>
-      <span>
-        beneficiada por una página más{" "}
-        <span className="fw-bold">accesible</span>.
-      </span>
-    </>
-  );
-
   return (
-    <>
-      <BusyOverlay show={toggleUiMode.isPending} label="Cambiando de modo..." />
+    <div className="d-grid gap-4">
+      <BusyOverlay show={toggleUiMode.isPending} label="Cambiando de modo…" />
 
-      <div className="row px-5 py-4">
-        <div>
-          <div className="d-md-flex d-column align-items-center justify-content-between mt-2 mb-3">
-            <h2 className="m-0 p-0 mb-md-0 mb-2 fs-5">
-              Actualmente su cuenta está en modo{" "}
-              <span className="fw-bold">{isPro ? "Profesional" : "Novato"}</span>
-            </h2>
-            <div className="form-check form-switch">
-              <input
-                className="form-check-input fs-5"
-                aria-label={
-                  (isPro ? "Desactivar" : "Activar") + " modo profesional"
-                }
-                type="checkbox"
-                id="flexSwitchCheckDefault"
-                checked={isPro}
-                disabled={toggleUiMode.isPending}
-                onChange={handleSwap}
-              />
-              <label
-                className="form-check-label fs-5"
-                htmlFor="flexSwitchCheckDefault"
-              >
-                Modo profesional <b>{isPro ? "activado" : "desactivado"}</b>
-              </label>
-            </div>
-          </div>
-          <p>{textNewbie}</p>
-          <p>{textPro}</p>
+      <Panel title="Modo de la interfaz de trading">
+        <div className="row g-3" role="radiogroup" aria-label="Modo de la interfaz">
+          {MODES.map((mode) => {
+            const selected = mode.value === current;
+            return (
+              <div className="col-md-6" key={mode.value}>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  className="ic-choice"
+                  style={{ "--ic-accent": mode.accent }}
+                  onClick={() => choose(mode.value)}
+                  disabled={toggleUiMode.isPending}
+                >
+                  <span className="d-flex w-100 align-items-center justify-content-between">
+                    <span className="ic-choice__icon" aria-hidden="true">
+                      {mode.icon}
+                    </span>
+                    {selected ? <span className="ic-tag">Activo</span> : null}
+                  </span>
+                  <span className="ic-choice__title">{mode.title}</span>
+                  <ul className="ic-choice__text ps-3 mb-1">
+                    {mode.points.map((point) => (
+                      <li key={point}>{point}</li>
+                    ))}
+                  </ul>
+                  <span className="ic-choice__text fst-italic">{mode.note}</span>
+                </button>
+              </div>
+            );
+          })}
         </div>
-      </div>
-    </>
+      </Panel>
+
+      <Panel title="Apariencia">
+        <p className="text-secondary">Se guarda en este navegador.</p>
+        <div className="d-flex flex-wrap gap-2" role="radiogroup" aria-label="Tema">
+          {THEMES.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              role="radio"
+              aria-checked={theme.mode === option.value}
+              className={`btn ${theme.mode === option.value ? "btn-primary" : "btn-light"}`}
+              onClick={() => setThemeMode(option.value)}
+            >
+              {option.icon ? <span aria-hidden="true">{option.icon}</span> : null}
+              {option.label}
+            </button>
+          ))}
+        </div>
+      </Panel>
+    </div>
   );
 }

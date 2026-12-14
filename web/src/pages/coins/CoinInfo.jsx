@@ -1,9 +1,10 @@
-import { memo } from "react";
-import Alert from "react-bootstrap/Alert";
 import Spinner from "react-bootstrap/Spinner";
-import { Link, useNavigate, useParams } from "react-router-dom";
-import { SingleTicker } from "react-ts-tradingview-widgets";
+import { Link, useParams } from "react-router-dom";
 
+import AssetLogo from "../../components/ui/AssetLogo";
+import DeltaBadge from "../../components/ui/DeltaBadge";
+import EmptyState from "../../components/ui/EmptyState";
+import Panel from "../../components/ui/Panel";
 import {
   useCoins,
   usePairPrice,
@@ -11,24 +12,18 @@ import {
   useTokenLookup,
   useTokens,
 } from "../../hooks/useMarket";
+import { formatPrice } from "../../lib/format";
+import { ChevronRight, GraphUpArrow } from "../../lib/icons";
 import CoinCharts from "./CoinCharts";
 import CoinConverter from "./CoinConverter";
 import CoinLinks from "./CoinLinks";
 import CoinStats from "./CoinStats";
 import CoinTags from "./CoinTags";
-import { useIsSmallScreen } from "./useIsSmallScreen";
-
-import "./UrlsCards.css";
-
-/** Ver el comentario de `CoinCharts`: el widget se recarga con cada prop nueva. */
-const Ticker = memo(function Ticker({ symbol }) {
-  return <SingleTicker symbol={symbol} width="100%" locale="es" />;
-});
 
 function Loading({ label }) {
   return (
     <div className="d-flex justify-content-center py-3">
-      <Spinner animation="border" size="sm" role="status" variant="primary">
+      <Spinner animation="border" size="sm" role="status">
         <span className="visually-hidden">{label}</span>
       </Spinner>
     </div>
@@ -36,20 +31,14 @@ function Loading({ label }) {
 }
 
 /**
- * Ficha de un activo. Antes recibia por props la fila completa de la tabla, asi
- * que al recargar la pagina o entrar por el enlace directo no habia datos y la
- * pantalla se cerraba sola; ahora todo se resuelve a partir de la ruta.
+ * Ficha de un activo. Todo se resuelve a partir de la ruta, de modo que el
+ * enlace directo y la recarga funcionan.
  */
 export default function CoinInfo() {
   const { symbol = "" } = useParams();
   const asset = symbol.toUpperCase();
   const pairSymbol = `${asset}USDT`;
 
-  const navigate = useNavigate();
-  const isSmallScreen = useIsSmallScreen();
-
-  // `useTokens` comparte consulta con `useTokenLookup`; aqui solo se consulta su
-  // estado para distinguir "todavia cargando" de "el activo no existe".
   const tokensQuery = useTokens();
   const token = useTokenLookup()(asset);
 
@@ -62,128 +51,99 @@ export default function CoinInfo() {
   const lastPrice = livePrice ?? Number(ticker?.price);
 
   if (tokensQuery.isPending) {
-    return <Loading label="Cargando la información de la moneda..." />;
+    return <Loading label="Cargando la información de la moneda…" />;
   }
 
-  if (tokensQuery.error) {
+  if (tokensQuery.error || !token) {
     return (
-      <Alert variant="danger" className="m-3">
-        {tokensQuery.error.message}
-      </Alert>
-    );
-  }
-
-  if (!token) {
-    return (
-      <Alert variant="warning" className="m-3">
-        <Alert.Heading>No conocemos la moneda {asset}</Alert.Heading>
-        <Link to="/coins">Volver al listado de monedas</Link>
-      </Alert>
+      <div className="ic-container">
+        <EmptyState
+          tone={tokensQuery.error ? "danger" : "neutral"}
+          icon="🪙"
+          title={tokensQuery.error ? "No se ha podido cargar" : `No conocemos la moneda ${asset}`}
+          action={
+            <Link to="/coins" className="btn btn-dark">
+              Ver todas las monedas
+            </Link>
+          }
+        >
+          {tokensQuery.error?.message}
+        </EmptyState>
+      </div>
     );
   }
 
   /** Los detalles largos se piden aparte, asi que tienen su propio estado. */
   const withDetails = (content) => {
-    if (detailsQuery.isPending) return <Loading label="Cargando los detalles..." />;
+    if (detailsQuery.isPending) return <Loading label="Cargando los detalles…" />;
     if (detailsQuery.error) {
-      return (
-        <span className="text-secondary small">{detailsQuery.error.message}</span>
-      );
+      return <span className="text-secondary small">{detailsQuery.error.message}</span>;
     }
     return content;
   };
 
   return (
-    <div
-      className="container-fluid mt-2 mb-5 d-flex flex-column"
-      id="container-coin-info"
-    >
-      <section className="row mx-3 ">
-        <div className="col-12 d-flex justify-content-between align-items-center">
-          <div className="d-flex align-items-center text-secondary">
-            <Link to="/coins" className="text-secondary">
-              <u> Monedas </u> &ensp;
-            </Link>
-            <i className="bi bi-chevron-right" aria-hidden="true" /> &ensp;
-            <span className="text-dark">{token.name}</span>
+    <div className="ic-container">
+      <nav aria-label="Ruta" className="mb-3">
+        <ol className="ic-breadcrumb">
+          <li>
+            <Link to="/coins">Monedas</Link>
+          </li>
+          <li aria-hidden="true">
+            <ChevronRight />
+          </li>
+          <li aria-current="page">{token.name}</li>
+        </ol>
+      </nav>
+
+      <header className="ic-coin-head">
+        <div className="d-flex align-items-center gap-3">
+          <AssetLogo token={token} asset={asset} size={60} />
+          <div>
+            <h1 className="ic-coin-head__title">
+              {token.name} <span className="ic-tag align-middle">{asset}</span>
+            </h1>
+            <p className="mb-0 d-flex align-items-center gap-2 flex-wrap">
+              <span className="h3 mb-0 ic-numeric fw-semibold">
+                {Number.isFinite(lastPrice) ? `${formatPrice(lastPrice)} $` : "—"}
+              </span>
+              {ticker ? <DeltaBadge value={ticker.priceChangePercent} /> : null}
+            </p>
           </div>
         </div>
-        <h1
-          className="text-center mt-0 mb-2"
-          style={{ fontSize: "2em", fontWeight: "700", letterSpacing: "1px" }}
-        >
-          {" "}
-          Información sobre {token.name}
-        </h1>
-      </section>
+        <Link to={`/trading/${pairSymbol}`} className="btn btn-success btn-lg">
+          <GraphUpArrow aria-hidden="true" /> Comprar {asset}
+        </Link>
+      </header>
 
-      <div className="row mx-3 mt-4">
-        <div className="col-lg-4">
-          <div style={{ position: "sticky", top: "0", zIndex: "1" }}>
-            <Ticker symbol={pairSymbol} />
-          </div>
-
-          <div className="card">
-            <div
-              className="scroll card-body"
-              style={{
-                overflowY: isSmallScreen ? "visible" : "auto",
-                maxHeight: isSmallScreen ? "" : "55vh",
-                scrollbarWidth: "none",
-                msOverflowStyle: "none",
-              }}
-            >
-              {coinsQuery.error ? (
-                <Alert variant="danger">{coinsQuery.error.message}</Alert>
-              ) : null}
-
-              <CoinStats ticker={ticker} lastPrice={lastPrice} />
-
-              <div className="row mb-2">
-                <div className="col">
-                  <span>
-                    <strong> Enlaces </strong>{" "}
-                  </span>
-                  <div className="row my-2">
-                    {withDetails(<CoinLinks urls={details?.urls} />)}
-                  </div>
-                </div>
-              </div>
-
-              <div className="row mb-2">
-                <div className="col">
-                  <span>
-                    <strong> Para comprar la moneda {token.name}: </strong>{" "}
-                  </span>
-                  <div className="row my-2 mx-1">
-                    <button
-                      className="btn btn-success"
-                      onClick={() => navigate(`/trading/${pairSymbol}`)}
-                      aria-label="Ir a la página de compra de la moneda seleccionada"
-                    >
-                      Compra aquí
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <CoinConverter asset={asset} price={lastPrice} />
-
-              <div className="row my-2">
-                <div className="col">
-                  <span>
-                    <strong>Etiquetas</strong>
-                  </span>
-                  <div className="row my-2">
-                    {withDetails(<CoinTags name={token.name} tags={details?.tags} />)}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+      <div className="row g-4">
+        <div className="col-lg-8">
+          <CoinCharts asset={asset} />
         </div>
 
-        <CoinCharts asset={asset} isSmallScreen={isSmallScreen} />
+        <div className="col-lg-4 d-grid gap-4 align-content-start">
+          <Panel title="Últimas 24 horas">
+            {coinsQuery.error ? (
+              <p className="text-danger mb-0">{coinsQuery.error.message}</p>
+            ) : (
+              <CoinStats ticker={ticker} asset={asset} />
+            )}
+          </Panel>
+
+          <Panel title={`Conversor de ${asset}`}>
+            <CoinConverter asset={asset} price={lastPrice} />
+          </Panel>
+
+          <Panel title="Enlaces oficiales">{withDetails(<CoinLinks urls={details?.urls} />)}</Panel>
+
+          {withDetails(
+            details?.tags?.length ? (
+              <Panel title="Etiquetas">
+                <CoinTags tags={details.tags} />
+              </Panel>
+            ) : null,
+          )}
+        </div>
       </div>
     </div>
   );

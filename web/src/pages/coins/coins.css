@@ -1,0 +1,89 @@
+.ic-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.9rem;
+  color: var(--ic-ink-soft);
+}
+
+.ic-breadcrumb a {
+  font-weight: 600;
+}
+
+.ic-breadcrumb [aria-current] {
+  color: var(--ic-ink);
+  font-weight: 600;
+}
+
+.ic-coin-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.75rem;
+}
+
+.ic-coin-head__title {
+  font-size: clamp(1.75rem, 4vw, 2.6rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  margin-bottom: 0.2rem;
+}
+
+.ic-coin-head__title .ic-tag {
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+}
+
+.ic-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ic-chips .ic-tag {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.78rem;
+}
+
+.ic-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ic-links a {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.65rem;
+  border: 2px solid var(--ic-ink);
+  border-radius: var(--ic-radius);
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-decoration: none;
+  background: var(--ic-surface);
+  transition: var(--ic-press);
+}
+
+.ic-links a:hover {
+  background: var(--ic-cyan);
+  color: #121212;
+  box-shadow: 2px 2px 0 var(--ic-shadow-color);
+  transform: translate(-1px, -1px);
+}
+
+.ic-panel__title .ic-seg {
+  font-size: 0.9rem;
+}

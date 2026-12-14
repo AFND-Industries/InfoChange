@@ -1,96 +1,118 @@
 /**
- * Un lado del formulario de trading (comprar o vender). El marcado de los dos
- * paneles era identico salvo por los textos, asi que vive aqui una sola vez y
- * `BuyAndSell` se queda con el calculo y las llamadas a la API.
+ * Formulario de un lado de la orden (comprar o vender). `BuyAndSell` se queda
+ * con el calculo y las llamadas a la API; aqui solo se pinta.
  *
- * En movil solo se ve uno de los dos, elegido con las pestanas de `tabs`.
+ * Modo novato: una cantidad y un resumen. Modo profesional: ademas, la
+ * cantidad a recibir y un deslizador de porcentaje del saldo.
  */
 function TradePanel({
-    mode = 0,
-    className = "",
-    hiddenOnMobile = false,
-    tabs,
-    available,
-    amount,
-    total,
-    range,
-    receives,
-    fee,
-    submitLabel,
-    submitVariant,
-    onSubmit,
-    busy = false,
-    loggedIn = false,
-    notLoggedButton,
+  mode = 0,
+  side,
+  available,
+  onMax,
+  amount,
+  total,
+  range,
+  receives,
+  fee,
+  submitLabel,
+  onSubmit,
+  busy = false,
+  waitingPrice = false,
 }) {
-    return (
-        <div className={`col-md border border-4 rounded ${className} ${hiddenOnMobile ? "d-md-block d-none" : ""}`}>
-            <div className="mt-1 mb-1 d-flex flex-column row align-items-center justify-content-between">
-                {tabs}
-                <div className="d-flex justify-content-start flex-sm-row flex-column">
-                    <div className="me-1">Disponible:</div>
-                    <div>{available}</div>
-                </div>
-            </div>
-            <div className="input-group input-group-sm">
-                <label htmlFor={amount.id} className="visually-hidden">{amount.label}</label>
-                <input
-                    type="text"
-                    id={amount.id}
-                    className="form-control"
-                    placeholder={amount.label}
-                    value={amount.value}
-                    onChange={amount.onChange}
-                />
-                <span className="input-group-text">{amount.suffix}</span>
-            </div>
-            {mode === 1 && (
-                <>
-                    <label htmlFor={range.id} className="visually-hidden">{range.label}</label>
-                    <input
-                        type="range"
-                        id={range.id}
-                        className="form-range"
-                        value={range.value}
-                        onChange={range.onChange}
-                    />
-                    <div className="input-group input-group-sm">
-                        <label htmlFor={total.id} className="visually-hidden">
-                            Total sin comisiones
-                        </label>
-                        <input
-                            type="text"
-                            id={total.id}
-                            className="form-control"
-                            placeholder="Total (sin comisiones)"
-                            value={total.value}
-                            onChange={total.onChange}
-                        />
-                        <span className="input-group-text">{total.suffix}</span>
-                    </div>
-                </>
-            )}
-            <div className="row mt-1 mb-1 d-flex justify-content-between">
-                <div className="col-lg-6">
-                    {receives === null ? null : <span>{receives}</span>}
-                </div>
-                <div className="col-lg-6 d-flex justify-content-lg-end">
-                    <span className="text-end">{fee}</span>
-                </div>
-            </div>
-            {loggedIn ? (
-                <button
-                    className={`btn btn-${submitVariant} w-100 mb-2`}
-                    onClick={onSubmit}
-                    disabled={busy}
-                >
-                    {submitLabel}
-                </button>
-            ) : (
-                notLoggedButton
-            )}
+  const isBuy = side === "BUY";
+
+  return (
+    <form
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSubmit();
+      }}
+    >
+      <div className="d-flex align-items-center justify-content-between mb-2">
+        <span className="small text-secondary">
+          Disponible: <strong className="ic-numeric text-body">{available}</strong>
+        </span>
+        <button type="button" className="btn btn-sm btn-light py-0 px-2" onClick={onMax}>
+          Máx.
+        </button>
+      </div>
+
+      <label htmlFor={amount.id} className="form-label">
+        {amount.label}
+      </label>
+      <div className="input-group input-group-lg mb-3">
+        <input
+          type="text"
+          inputMode="decimal"
+          id={amount.id}
+          className="form-control ic-numeric"
+          placeholder="0"
+          autoComplete="off"
+          value={amount.value}
+          onChange={amount.onChange}
+        />
+        <span className="input-group-text">{amount.suffix}</span>
+      </div>
+
+      {mode === 1 ? (
+        <>
+          <label htmlFor={range.id} className="form-label d-flex justify-content-between">
+            <span>{range.label}</span>
+            <span className="ic-numeric">{Math.round(range.value)} %</span>
+          </label>
+          <input
+            type="range"
+            id={range.id}
+            className="form-range mb-3"
+            value={range.value}
+            onChange={range.onChange}
+          />
+          <label htmlFor={total.id} className="form-label">
+            {total.label}
+          </label>
+          <div className="input-group mb-3">
+            <input
+              type="text"
+              inputMode="decimal"
+              id={total.id}
+              className="form-control ic-numeric"
+              placeholder="0"
+              autoComplete="off"
+              value={total.value}
+              onChange={total.onChange}
+            />
+            <span className="input-group-text">{total.suffix}</span>
+          </div>
+        </>
+      ) : null}
+
+      <dl className="ic-order-summary">
+        <div>
+          <dt>Recibes aprox.</dt>
+          <dd className="ic-numeric">{receives}</dd>
         </div>
-    );
+        <div>
+          <dt>Comisión (0,065 %)</dt>
+          <dd className="ic-numeric">{fee}</dd>
+        </div>
+      </dl>
+
+      <button
+        type="submit"
+        className={`btn btn-lg w-100 ${isBuy ? "btn-success" : "btn-danger"}`}
+        disabled={busy || waitingPrice}
+      >
+        {waitingPrice ? "Esperando precio…" : submitLabel}
+      </button>
+      {mode === 1 ? (
+        <p className="form-text text-center mt-2 mb-0">
+          Modo profesional: se ejecuta sin confirmación.
+        </p>
+      ) : null}
+    </form>
+  );
 }
 
 export default TradePanel;

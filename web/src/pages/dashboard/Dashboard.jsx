@@ -1,99 +1,86 @@
 import { useState } from "react";
-import ListGroup from "react-bootstrap/ListGroup";
-import Tab from "react-bootstrap/Tab";
-import {
-  Gear,
-  LayoutTextSidebar,
-  PersonFill,
-  Send,
-  Wallet2,
-} from "react-bootstrap-icons";
+import { useSearchParams } from "react-router-dom";
 
+import PageHeader from "../../components/ui/PageHeader";
+import Segmented from "../../components/ui/Segmented";
+import { useSession } from "../../hooks/useSession";
+import { ClockHistory, Person, Send, Sliders, Wallet2 } from "../../lib/icons";
 import Configuration from "./windows/Configuration";
 import Profile from "./windows/Profile";
 import Wallet from "./windows/Wallet";
 import Bizum from "./windows/bizum/Bizum";
 import History from "./windows/history/History";
 
+import "./dashboard.css";
+
 /**
- * Pestanas del panel. Cada una declara su propio componente; los datos los pide
- * el componente con sus hooks. Antes el panel cargaba de golpe el historial de
- * intercambios, el de pagos, el de bizums y el listado de usuarios nada mas
- * entrar, aunque la pestana visible fuese la de perfil.
+ * Pestanas del panel. Cada una pide sus propios datos al montarse, y una vez
+ * abierta se queda montada para no volver a pedir lo mismo al ir y venir.
+ *
+ * La pestana activa va en la URL (`?tab=`): se puede enlazar directamente y el
+ * boton "atras" del navegador funciona como se espera.
  */
 const TABS = [
-  { key: "perfil", label: "Perfil", title: "Perfil", icon: PersonFill },
-  { key: "cartera", label: "Cartera", title: "Cartera", icon: Wallet2 },
+  { value: "cartera", label: "Cartera", icon: <Wallet2 />, Component: Wallet },
+  { value: "historial", label: "Historial", icon: <ClockHistory />, Component: History },
   {
-    key: "historial",
-    label: "Historial",
-    title: "Historial",
-    icon: LayoutTextSidebar,
+    value: "bizum",
+    label: "Bizum",
+    icon: <Send />,
+    Component: Bizum,
+    accent: "var(--ic-bizum)",
   },
-  { key: "bizum", label: "Bizum", title: "Bizum", icon: Send },
-  { key: "ajustes", label: "Ajustes", title: "Configuración", icon: Gear },
+  { value: "perfil", label: "Perfil", icon: <Person />, Component: Profile },
+  { value: "ajustes", label: "Ajustes", icon: <Sliders />, Component: Configuration },
 ];
 
 export default function Dashboard() {
-  const [activeKey, setActiveKey] = useState(TABS[0].key);
+  const { user } = useSession();
+  const [params, setParams] = useSearchParams();
+  const requested = params.get("tab");
+  const active = TABS.some((tab) => tab.value === requested) ? requested : TABS[0].value;
+  const [visited, setVisited] = useState(() => new Set([active]));
 
-  const activeTab = TABS.find((tab) => tab.key === activeKey) ?? TABS[0];
+  if (!visited.has(active)) setVisited(new Set(visited).add(active));
+
+  const select = (value) => {
+    setParams(value === TABS[0].value ? {} : { tab: value });
+  };
 
   return (
-    <div className="container">
-      <section className="card my-4">
-        <h1 className="text-center">Panel de control</h1>
-      </section>
+    <div className="ic-container">
+      <PageHeader
+        eyebrow="Panel de control"
+        title={user?.firstName ? `Hola, ${user.firstName}` : "Tu panel"}
+        subtitle="Tu cartera, tus movimientos y tus ajustes, en un solo sitio."
+      />
 
-      <Tab.Container
-        id="dashboard-tabs"
-        activeKey={activeKey}
-        onSelect={(key) => setActiveKey(key ?? TABS[0].key)}
-        // El contenido de una pestana no se monta hasta que se abre, asi que
-        // sus consultas tampoco se lanzan antes de tiempo. Una vez abierta se
-        // queda montada, para no volver a pedir lo mismo al ir y venir.
-        mountOnEnter
-      >
-        <section className="row align-items-start">
-          <aside className="col-md-3 col-12 mb-4">
-            <ListGroup>
-              {TABS.map(({ key, label, icon: Icon }) => (
-                <ListGroup.Item
-                  key={key}
-                  action
-                  type="button"
-                  eventKey={key}
-                  className="d-flex align-items-center"
-                >
-                  <Icon className="me-3" /> {label}
-                </ListGroup.Item>
-              ))}
-            </ListGroup>
-          </aside>
-          <main className="col-md-9 col-12 mb-3">
-            <div className="card">
-              <div className="card-header text-center">{activeTab.title}</div>
-              <Tab.Content>
-                <Tab.Pane eventKey="perfil">
-                  <Profile />
-                </Tab.Pane>
-                <Tab.Pane eventKey="cartera">
-                  <Wallet />
-                </Tab.Pane>
-                <Tab.Pane eventKey="historial">
-                  <History />
-                </Tab.Pane>
-                <Tab.Pane eventKey="bizum">
-                  <Bizum />
-                </Tab.Pane>
-                <Tab.Pane eventKey="ajustes">
-                  <Configuration />
-                </Tab.Pane>
-              </Tab.Content>
-            </div>
-          </main>
-        </section>
-      </Tab.Container>
+      <Segmented
+        label="Secciones del panel"
+        idPrefix="dash"
+        options={TABS.map(({ value, label, icon, accent }) => ({
+          value,
+          label,
+          icon,
+          accent,
+          panelId: `dash-panel-${value}`,
+        }))}
+        value={active}
+        onChange={select}
+        className="mb-4"
+      />
+
+      {TABS.filter((tab) => visited.has(tab.value)).map(({ value, Component }) => (
+        <div
+          key={value}
+          id={`dash-panel-${value}`}
+          role="tabpanel"
+          aria-labelledby={`dash-tab-${value}`}
+          hidden={value !== active}
+        >
+          <Component />
+        </div>
+      ))}
     </div>
   );
 }

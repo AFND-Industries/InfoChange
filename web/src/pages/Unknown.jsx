@@ -1,24 +1,33 @@
 import { Link } from "react-router-dom";
 
+import { ArrowLeft } from "../lib/icons";
+
 export default function Unknown() {
-    return (
-        <div
-            style={{
-                backgroundColor: "#df4d49",
-            }}
-        >
-            <div className="container d-flex flex-column justify-content-center align-items-center vh-100">
-                <div className="card border-secondary text-center p-4">
-                    <h1 className="fs-3 text-danger">
-                        Ups! Parece que esta página no existe
-                    </h1>
-                    <Link to={"/"}>
-                        <button className="btn btn-outline-danger">
-                            Volver a inicio
-                        </button>
-                    </Link>
-                </div>
-            </div>
+  return (
+    <div className="ic-container py-4 py-md-5">
+      <div className="row align-items-center g-4">
+        <div className="col-lg-7">
+          <p className="ic-404" aria-hidden="true">
+            404
+          </p>
         </div>
-    );
+        <div className="col-lg-5">
+          <p className="ic-eyebrow">Página no encontrada</p>
+          <h1 className="display-6 fw-bold mb-3">Esta moneda no cotiza aquí.</h1>
+          <p className="text-secondary mb-4">
+            La dirección no existe o ha cambiado. Vuelve al inicio o consulta el
+            mercado.
+          </p>
+          <div className="d-flex flex-wrap gap-2">
+            <Link to="/" className="btn btn-primary">
+              <ArrowLeft aria-hidden="true" /> Volver al inicio
+            </Link>
+            <Link to="/coins" className="btn btn-light">
+              Ver monedas
+            </Link>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 }

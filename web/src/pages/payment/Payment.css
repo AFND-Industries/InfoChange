@@ -1,28 +1,43 @@
-.clickableCard {
-  cursor: pointer;
-  transition: 0.3s;
+.ic-pay-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
 }
 
-.clickableCard:hover {
-  transform: scale(1.05);
+.ic-pay-amount {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  padding: 0.55rem 1rem;
+  background: var(--ic-pay);
+  color: #121212;
+  border: var(--ic-border);
+  border-radius: var(--ic-radius);
+  box-shadow: var(--ic-shadow-sm);
 }
 
-.anim-gradient {
-  background: linear-gradient(45deg, #383D3B 0%, #EEE5E9 50%, #7C7C7C 100%);
-  background-size: 400% 400%;
-  animation: gradient 30s ease infinite;
+.ic-pay-amount .ic-eyebrow {
+  color: #121212;
 }
 
-@keyframes gradient {
-  0% {
-    background-position: 0% 50%;
-  }
+.ic-pay-amount .ic-numeric {
+  font-size: 1.6rem;
+  font-weight: 600;
+  line-height: 1.1;
+}
 
-  50% {
-    background-position: 100% 50%;
-  }
+.ic-receipt {
+  padding: 1rem 1.1rem;
+  background: var(--ic-paper-2);
+  border: 2px dashed var(--ic-ink);
+  border-radius: var(--ic-radius);
+}
 
-  100% {
-    background-position: 0% 50%;
-  }
+.ic-pay-done {
+  font-size: 4rem;
+  color: var(--ic-up);
+  filter: drop-shadow(4px 4px 0 var(--ic-shadow-color));
 }

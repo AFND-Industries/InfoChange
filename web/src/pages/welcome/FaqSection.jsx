@@ -1,7 +1,6 @@
 /**
- * Preguntas frecuentes. El acordeon sigue siendo el de Bootstrap mediante los
- * atributos data-bs-*, que funcionan porque main.jsx carga el paquete de
- * scripts; no se instancia ningun componente de Bootstrap desde JavaScript.
+ * Preguntas frecuentes, con <details>/<summary>: acordeon nativo, accesible
+ * por teclado y sin depender del JavaScript de Bootstrap.
  */
 const PREGUNTAS = [
   {
@@ -37,9 +36,9 @@ const PREGUNTAS = [
       <>
         Un <strong>wallet</strong> de criptomonedas es un programa o servicio que
         almacena las claves públicas y privadas que se utilizan para enviar y
-        recibir criptomonedas. En InfoChange, entendemos la importancia de
-        proteger tus activos digitales, por eso ofrecemos wallets seguros y
-        confiables.
+        recibir criptomonedas. En InfoChange tu cartera es simulada: muestra lo
+        que tienes de cada activo y su valor al precio de mercado, para que
+        practiques sin riesgo.
       </>
     ),
   },
@@ -49,9 +48,9 @@ const PREGUNTAS = [
     respuesta: (
       <>
         En InfoChange, te proporcionamos una guía paso a paso para comenzar a
-        operar con criptomonedas. Desde la creación de una cuenta hasta la
-        verificación de identidad y la realización de tu primera transacción, te
-        acompañamos en todo el proceso para que puedas empezar con confianza.
+        operar con criptomonedas. Al crear la cuenta recibes 10.000 USDT
+        ficticios; desde ahí puedes ir a Trading, elegir un par y hacer tu
+        primera operación en menos de un minuto.
       </>
     ),
   },
@@ -72,38 +71,22 @@ const PREGUNTAS = [
 
 export default function FaqSection() {
   return (
-    <section className="container d-flex justify-content-center align-items-center">
-      <div className="col-md-10 text-center">
-        <h1 className="row-md-4">Preguntas Frecuentes</h1>
-        <div className="row-xs-12">
-          <div className="accordion mb-5 " id="accordionExample">
-            {PREGUNTAS.map(({ id, pregunta, respuesta }, indice) => {
-              const abierta = indice === 0;
-
-              return (
-                <div className="accordion-item" key={id}>
-                  <h2 className="accordion-header">
-                    <button
-                      className={`accordion-button${abierta ? "" : " collapsed"}`}
-                      type="button"
-                      data-bs-toggle="collapse"
-                      data-bs-target={`#${id}`}
-                      aria-expanded={abierta}
-                      aria-controls={id}
-                    >
-                      {pregunta}
-                    </button>
-                  </h2>
-                  <div
-                    id={id}
-                    className={`accordion-collapse collapse${abierta ? " show" : ""}`}
-                    data-bs-parent="#accordionExample"
-                  >
-                    <div className="accordion-body">{respuesta}</div>
-                  </div>
-                </div>
-              );
-            })}
+    <section className="ic-container ic-section" aria-labelledby="faq">
+      <div className="row g-4">
+        <div className="col-lg-4">
+          <p className="ic-eyebrow">Dudas</p>
+          <h2 id="faq" className="ic-section__title">
+            Preguntas frecuentes
+          </h2>
+        </div>
+        <div className="col-lg-8">
+          <div className="ic-faq">
+            {PREGUNTAS.map(({ id, pregunta, respuesta }, indice) => (
+              <details className="ic-faq__item" key={id} open={indice === 0}>
+                <summary>{pregunta}</summary>
+                <div className="ic-faq__body">{respuesta}</div>
+              </details>
+            ))}
           </div>
         </div>
       </div>

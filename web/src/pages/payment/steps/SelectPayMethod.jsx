@@ -1,3 +1,5 @@
+import { Bank, CreditCard2Front, Paypal } from "../../../lib/icons";
+
 /**
  * Primer paso: elegir medio. Al ingresar saldo se paga con tarjeta y al
  * retirarlo se cobra en una cuenta bancaria; PayPal sirve para ambos.
@@ -5,34 +7,51 @@
 export default function SelectPayMethod({ action, onSelect }) {
   const isDeposit = action === "in";
 
+  const options = [
+    isDeposit
+      ? {
+          type: "CARD",
+          icon: <CreditCard2Front />,
+          title: "Tarjeta",
+          text: "Débito o crédito. Usa un número inventado.",
+        }
+      : {
+          type: "IBAN",
+          icon: <Bank />,
+          title: "Cuenta bancaria",
+          text: "Transferencia a un IBAN.",
+        },
+    {
+      type: "PAYPAL",
+      icon: <Paypal />,
+      title: "PayPal",
+      text: isDeposit ? "Paga con tu correo de PayPal." : "Recíbelo en tu correo de PayPal.",
+    },
+  ];
+
   return (
-    <div>
-      <h3 className="fs-6">
-        Seleccione el método de {isDeposit ? "pago" : "ingreso"}
-      </h3>
-      <div className="container">
-        <button
-          type="button"
-          className="card clickableCard w-100 align-items-center py-3 mb-3"
-          onClick={() => onSelect(isDeposit ? "CARD" : "IBAN")}
-        >
-          <h4 className="card-title">
-            {isDeposit ? "Tarjeta de crédito" : "Cuenta bancaria"}
-          </h4>
-          <i
-            className={"bi bi-" + (isDeposit ? "credit-card" : "bank")}
-            style={{ color: "#383d3b", fontSize: "3ch" }}
-          ></i>
-        </button>
-        <button
-          type="button"
-          className="card clickableCard border-primary text-primary w-100 align-items-center py-3"
-          onClick={() => onSelect("PAYPAL")}
-        >
-          <h4 className="card-title">Paypal</h4>
-          <i className="bi bi-paypal"></i>
-        </button>
+    <>
+      <h2 className="h4 fw-bold mb-3">
+        ¿Cómo quieres {isDeposit ? "pagar" : "recibir el dinero"}?
+      </h2>
+      <div className="row g-3">
+        {options.map((option) => (
+          <div className="col-sm-6" key={option.type}>
+            <button
+              type="button"
+              className="ic-choice"
+              style={{ "--ic-accent": "var(--ic-pay)" }}
+              onClick={() => onSelect(option.type)}
+            >
+              <span className="ic-choice__icon" aria-hidden="true">
+                {option.icon}
+              </span>
+              <span className="ic-choice__title">{option.title}</span>
+              <span className="ic-choice__text">{option.text}</span>
+            </button>
+          </div>
+        ))}
       </div>
-    </div>
+    </>
   );
 }
