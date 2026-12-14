@@ -1,8 +1,8 @@
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { Hono } from "hono";
 
 import { securityQuestions, users, wallets } from "../db/schema.js";
-import { conflict, unauthorized } from "../lib/errors.js";
+import { badRequest, conflict, unauthorized } from "../lib/errors.js";
 import { burnPasswordComparison, hashPassword, verifyPassword } from "../lib/password.js";
 import { rateLimit } from "../lib/rate-limit.js";
 import { toBalance, toPublicUser } from "../lib/serializers.js";
@@ -31,6 +31,16 @@ authRoutes.post(
   async (c) => {
     const input = registerSchema.parse(await c.req.json());
     const db = c.get("db");
+
+    // Sin esta comprobacion, un identificador inexistente rompia la clave ajena
+    // al insertar y la API respondia con un 500.
+    const question = await db.query.securityQuestions.findFirst({
+      where: eq(securityQuestions.id, input.securityQuestionId),
+      columns: { id: true },
+    });
+    if (!question) {
+      throw badRequest("INVALID_SECURITY_QUESTION", "La pregunta de seguridad no existe.");
+    }
 
     // El alta y el saldo de bienvenida van juntos: una cuenta sin cartera
     // dejaria al usuario sin poder operar y sin forma evidente de arreglarlo.
@@ -77,6 +87,7 @@ authRoutes.post(
     const token = await createSessionToken({
       userId: user.id,
       role: user.role as "user" | "admin",
+      version: user.sessionVersion,
     });
     setSessionCookie(c, token);
 
@@ -84,7 +95,6 @@ authRoutes.post(
       {
         user: toPublicUser(user),
         balances: [{ asset: "USDT", quantity: WELCOME_BALANCE }],
-        token,
       },
       201,
     );
@@ -130,18 +140,34 @@ authRoutes.post(
     const token = await createSessionToken({
       userId: user.id,
       role: user.role as "user" | "admin",
+      version: user.sessionVersion,
     });
     setSessionCookie(c, token);
 
     return c.json({
       user: toPublicUser(user),
       balances: balances.map(toBalance),
-      token,
     });
   },
 );
 
-authRoutes.post("/logout", (c) => {
+/**
+ * Borrar la cookie no basta: el JWT es autocontenido y seguiria valiendo hasta
+ * caducar en quien lo hubiese copiado. Al subir `session_version` se invalidan
+ * todos los tokens emitidos hasta ahora, en todos los dispositivos.
+ */
+authRoutes.post("/logout", async (c) => {
+  const session = c.get("session");
+  if (session) {
+    await c
+      .get("db")
+      .update(users)
+      .set({ sessionVersion: sql`${users.sessionVersion} + 1` })
+      .where(
+        and(eq(users.id, session.userId), eq(users.sessionVersion, session.version)),
+      );
+  }
+
   clearSessionCookie(c);
   return c.json({ ok: true });
 });
@@ -163,8 +189,9 @@ authRoutes.get("/me", async (c) => {
     where: eq(users.id, session.userId),
   });
 
-  // El token puede seguir siendo valido despues de borrar la cuenta.
-  if (!user) {
+  // El token puede seguir siendo valido despues de borrar la cuenta o de
+  // cerrar la sesion en otro dispositivo.
+  if (!user || user.sessionVersion !== session.version) {
     clearSessionCookie(c);
     return c.json({ user: null, balances: [] });
   }

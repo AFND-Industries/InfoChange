@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Database } from "../src/db/client.js";
 import { users, wallets } from "../src/db/schema.js";
@@ -35,7 +35,6 @@ const CARD = {
   holder: "Ada Lovelace",
   number: "4111111111111111",
   expiry: "12/30",
-  cvv: "123",
 };
 
 /** Crea una cuenta y devuelve un cliente con la sesion abierta. */
@@ -228,6 +227,54 @@ describe("operaciones de compraventa", () => {
   });
 });
 
+describe("precio de ejecucion", () => {
+  it("rechaza importes con mas decimales de los que se pueden guardar", async () => {
+    const { client } = await signUp("decimales");
+    const response = await client.post("/api/wallet/trade", {
+      symbol: "BTCUSDT",
+      side: "BUY",
+      quantity: "0.0000000000000000001",
+    });
+
+    expect(response.status).toBe(400);
+  });
+
+  it("no ejecuta contra un precio viejo si el mercado deja de responder", async () => {
+    const { client } = await signUp("preciocaducado");
+
+    // Primera operacion: el precio queda en cache.
+    const first = await client.post("/api/wallet/trade", {
+      symbol: "BTCUSDT",
+      side: "BUY",
+      quantity: "100",
+    });
+    expect(first.status).toBe(201);
+
+    // Binance deja de responder y pasa el tiempo.
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new Error("sin red");
+      }),
+    );
+    const realNow = Date.now();
+    const clock = vi.spyOn(Date, "now").mockReturnValue(realNow + 45_000);
+
+    try {
+      const stale = await client.post("/api/wallet/trade", {
+        symbol: "BTCUSDT",
+        side: "BUY",
+        quantity: "100",
+      });
+      // Antes se ejecutaba indefinidamente con el ultimo precio conocido.
+      expect(stale.status).toBe(503);
+      expect(stale.body.error.code).toBe("MARKET_STALE");
+    } finally {
+      clock.mockRestore();
+    }
+  });
+});
+
 describe("transferencias entre usuarios", () => {
   it("mueve el saldo de un usuario a otro", async () => {
     const { client, id: senderId } = await signUp("emisor");
@@ -335,15 +382,32 @@ describe("destinatarios", () => {
     const { client, id } = await signUp("buscador");
     await signUp("objetivo");
 
-    const all = await client.get("/api/wallet/recipients");
-    expect(all.status).toBe(200);
-    expect(all.body.recipients.some((r: { id: number }) => r.id === id)).toBe(false);
+    const self = await client.get("/api/wallet/recipients?q=busca");
+    expect(self.status).toBe(200);
+    expect(self.body.recipients.some((r: { id: number }) => r.id === id)).toBe(false);
 
     // Antes esta ruta era publica y devolvia siempre los mismos 10 usuarios,
     // sin filtro alguno.
     const filtered = await client.get("/api/wallet/recipients?q=objet");
     expect(filtered.body.recipients).toHaveLength(1);
     expect(filtered.body.recipients[0].username).toBe("objetivo");
+  });
+
+  it("no permite volcar el directorio de usuarios", async () => {
+    const { client } = await signUp("curioso");
+    await signUp("victima");
+
+    // Una busqueda vacia o de un solo caracter no lista a nadie.
+    for (const q of ["", "v"]) {
+      const response = await client.get(`/api/wallet/recipients?q=${q}`);
+      expect(response.body.recipients).toEqual([]);
+    }
+
+    // `%` y `_` se buscan como texto, no como comodines de ILIKE.
+    for (const q of ["%25%25", "__"]) {
+      const response = await client.get(`/api/wallet/recipients?q=${q}`);
+      expect(response.body.recipients).toEqual([]);
+    }
   });
 });
 

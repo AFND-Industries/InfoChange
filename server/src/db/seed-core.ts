@@ -1,3 +1,5 @@
+import { randomBytes } from "node:crypto";
+
 import { sql } from "drizzle-orm";
 
 import { hashPassword } from "../lib/password.js";
@@ -62,7 +64,11 @@ export async function seedDatabase(
       birthDate: "1990-01-01",
       gender: "other",
       securityQuestionId: question?.id,
-      securityAnswerHash: await hashPassword("infochange"),
+      // Antes era siempre "infochange", publicada en el repositorio: el dia que
+      // exista recuperacion por pregunta de seguridad, la cuenta de
+      // administrador seria la primera en caer. Se genera una aleatoria que
+      // nadie conoce; quien administre recupera el acceso con `resetPassword`.
+      securityAnswerHash: await hashPassword(randomBytes(24).toString("base64url")),
       address: "-",
       city: "Malaga",
       zipCode: "29010",

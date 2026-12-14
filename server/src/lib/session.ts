@@ -11,6 +11,11 @@ const ISSUER = "infochange";
 export interface SessionClaims {
   userId: number;
   role: "user" | "admin";
+  /**
+   * Copia de `users.session_version` en el momento de emitir el token. Si la
+   * columna cambia (al cerrar sesion), los tokens anteriores dejan de valer.
+   */
+  version: number;
 }
 
 let secretKey: Uint8Array | undefined;
@@ -25,7 +30,7 @@ export function resetSessionKeyCache(): void {
 }
 
 export async function createSessionToken(claims: SessionClaims): Promise<string> {
-  return new SignJWT({ role: claims.role })
+  return new SignJWT({ role: claims.role, sv: claims.version })
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(String(claims.userId))
     .setIssuer(ISSUER)
@@ -38,14 +43,22 @@ export async function readSessionToken(
   token: string,
 ): Promise<SessionClaims | null> {
   try {
-    const { payload } = await jwtVerify(token, key(), { issuer: ISSUER });
+    // El algoritmo se fija en lugar de aceptar el que diga la cabecera del token.
+    const { payload } = await jwtVerify(token, key(), {
+      issuer: ISSUER,
+      algorithms: ["HS256"],
+    });
     const userId = Number(payload.sub);
     const role = payload.role;
+    const version = payload.sv;
 
     if (!Number.isInteger(userId) || userId <= 0) return null;
     if (role !== "user" && role !== "admin") return null;
+    if (typeof version !== "number" || !Number.isInteger(version) || version < 0) {
+      return null;
+    }
 
-    return { userId, role };
+    return { userId, role, version };
   } catch {
     // Firma invalida, token caducado o manipulado: se trata como "sin sesion".
     return null;

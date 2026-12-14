@@ -60,6 +60,10 @@ export const users = pgTable(
     documentId: text("document_id").notNull(),
     // 0 = novato, 1 = avanzado. Solo cambia la densidad de la interfaz.
     uiMode: smallint("ui_mode").notNull().default(0),
+    // Se incrementa al cerrar sesion. Cada JWT lleva la version con la que se
+    // emitio y deja de valer en cuanto no coincide: asi un token robado puede
+    // revocarse antes de que caduque.
+    sessionVersion: integer("session_version").notNull().default(0),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
