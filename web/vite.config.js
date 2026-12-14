@@ -1,9 +1,33 @@
+import { readFileSync } from "node:fs";
 import { fileURLToPath, URL } from "node:url";
 
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
 const API_PORT = process.env.API_PORT ?? "3003";
+
+/**
+ * Cabeceras de seguridad de la SPA tal y como las sirve Vercel, leidas de
+ * `vercel.json` para que `vite preview` pruebe exactamente la misma CSP que
+ * produccion. En `vite dev` no se aplican: el HMR necesita scripts en linea.
+ *
+ * `upgrade-insecure-requests` se quita en local porque la vista previa se sirve
+ * por http y el navegador intentaria pedir los recursos por https.
+ */
+function productionSecurityHeaders() {
+  const vercel = JSON.parse(
+    readFileSync(new URL("../vercel.json", import.meta.url), "utf8"),
+  );
+  const spa = vercel.headers.find((entry) => entry.source === "/((?!api).*)");
+  return Object.fromEntries(
+    (spa?.headers ?? []).map(({ key, value }) => [
+      key,
+      key === "Content-Security-Policy"
+        ? value.replace(/;\s*upgrade-insecure-requests/, "")
+        : value,
+    ]),
+  );
+}
 
 export default defineConfig({
   plugins: [react()],
@@ -30,6 +54,7 @@ export default defineConfig({
   // comprobar en local exactamente lo que se va a desplegar.
   preview: {
     port: 4173,
+    headers: productionSecurityHeaders(),
     proxy: {
       "/api": {
         target: `http://localhost:${API_PORT}`,
@@ -39,7 +64,9 @@ export default defineConfig({
   },
   build: {
     target: "es2020",
-    sourcemap: true,
+    // Se generan para poder depurar trazas, pero sin el comentario
+    // `sourceMappingURL`: el navegador no los pide y no se anuncian.
+    sourcemap: "hidden",
     rollupOptions: {
       output: {
         /**

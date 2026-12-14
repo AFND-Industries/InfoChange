@@ -15,6 +15,10 @@ on:
   pull_request:
     branches: [main]
 
+# El flujo solo lee el repositorio: el token de GitHub no necesita mas.
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -34,6 +38,11 @@ jobs:
 
       - name: Instalar dependencias
         run: npm ci
+
+      - name: Vulnerabilidades en dependencias de produccion
+        # Solo lo que se despliega. Las herramientas de desarrollo (Capacitor
+        # CLI, eslint) se revisan a mano: ver docs/dependencias.md.
+        run: npm audit --omit=dev --audit-level=high
 
       - name: Comprobar tipos
         run: npm run typecheck
