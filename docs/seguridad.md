@@ -284,6 +284,29 @@ incluido, y se enviaban a un servidor que no tiene por qué recibirlas.
 
 ---
 
+## Inicio de sesión con OAuth (añadido después)
+
+El acceso con Google y GitHub se diseñó con los mismos criterios; el detalle
+está en [oauth.md](./oauth.md):
+
+- **`state` y PKCE.** El `state` va en una cookie firmada de 10 minutos y se
+  comprueba a la vuelta; el código se canjea con PKCE (S256).
+- **Identidad.** La cuenta se identifica por proveedor e identificador del
+  proveedor, nunca por el correo. Esto evita el fallo «nOAuth», en el que se
+  entra en la cuenta de otro cambiando el correo en un proveedor que no lo
+  verifica.
+- **Sin vinculación automática.** Si ya existe una cuenta con el mismo correo,
+  no se vincula sola: se hace desde Ajustes con la sesión abierta.
+- **Solo correos verificados.**
+- **Redirección interna.** La ruta de vuelta solo admite rutas internas: ni
+  `//dominio` ni barras invertidas.
+- **Cuentas sin contraseña.** Las cuentas creadas así no tienen contraseña, y el
+  formulario de acceso las rechaza sin revelar cómo se crearon.
+- **Pruebas:** 18 tests nuevos, entre ellos `state` manipulado, vuelta sin
+  cookie, correo ajeno, correo sin verificar y redirección externa.
+
+---
+
 ## Dependencias de desarrollo
 
 Quedan avisos en herramientas que **no se despliegan**:
@@ -335,8 +358,8 @@ repositorio clonado.
    eliminar los secretos de GitHub Actions que ya no se usan (`HOST`,
    `USERNAME`, `KEY`, `PORT`, `PASSWORD`, `ANT_GITHUB_TOKEN`).
 
-4. **Aplicar la migración** `0001_session_version` en producción antes de
-   desplegar esta versión (`npm run db:migrate`). La columna tiene valor por
+4. **Aplicar las migraciones** `0001_session_version` y `0002_oauth_accounts`
+   en producción antes de desplegar esta versión (`npm run db:migrate`). La columna tiene valor por
    defecto, así que la migración no bloquea la tabla ni rompe nada.
 
    Los tokens emitidos antes de desplegar no llevan versión y dejarán de valer:

@@ -20,6 +20,8 @@ servicios gratuitos, sin servidor que mantener.
 - **Ingresos y retiradas** simulados por tarjeta, IBAN o PayPal.
 - **Historial** de operaciones, pagos y transferencias, exportable a PDF.
 - **Panel de administración** con las métricas del exchange.
+- **Acceso con Google o GitHub** además de usuario y contraseña
+  ([docs/oauth.md](./docs/oauth.md)).
 - **Contenedor Android** con Capacitor.
 
 > Es un simulador. No se procesa ningún pago real y no se almacenan datos
@@ -108,7 +110,7 @@ Lo más relevante que cambió:
 | Datos de pago | tarjeta, CVV y contraseña de PayPal en claro | solo una referencia enmascarada |
 | Bundle | ~3,7 MB (6,7 MB de JSON estáticos) | carga diferida por pantalla |
 | Peticiones | 2-3 por segundo y usuario | al enfocar la pestaña y tras cada operación |
-| Tests | ninguno | 68 |
+| Tests | ninguno | 86 |
 
 El detalle completo, hallazgo por hallazgo, está en
 **[docs/auditoria.md](./docs/auditoria.md)**, y la revisión posterior (CSP,

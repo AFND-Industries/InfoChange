@@ -1202,3 +1202,39 @@
   -webkit-text-stroke: 1.5px var(--ic-cyan);
   margin: 0;
 }
+
+/* ---------- Acceso con proveedores externos ---------- */
+
+.ic-oauth__btn {
+  justify-content: center;
+  font-size: 1rem;
+}
+
+.ic-oauth__btn svg {
+  font-size: 1.1rem;
+  color: var(--ic-cyan-strong);
+}
+
+.ic-oauth__divider {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin: 1.25rem 0;
+  font-family: var(--ic-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ic-muted);
+}
+
+.ic-oauth__divider::before,
+.ic-oauth__divider::after {
+  content: "";
+  flex: 1;
+  border-top: var(--ic-hairline);
+}
+
+.ic-auth__oauth {
+  max-width: 26rem;
+  margin-inline: auto;
+}

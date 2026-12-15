@@ -10,6 +10,7 @@ import { adminRoutes } from "./routes/admin.js";
 import { authRoutes } from "./routes/auth.js";
 import { historyRoutes } from "./routes/history.js";
 import { marketRoutes } from "./routes/market.js";
+import { oauthRoutes } from "./routes/oauth.js";
 import { walletRoutes } from "./routes/wallet.js";
 import { withSession } from "./routes/shared.js";
 import type { AppEnv } from "./types.js";
@@ -73,6 +74,7 @@ app.use("*", async (c, next) => {
 
 app.use("*", withSession);
 
+app.route("/auth/oauth", oauthRoutes);
 app.route("/auth", authRoutes);
 app.route("/market", marketRoutes);
 app.route("/wallet", walletRoutes);

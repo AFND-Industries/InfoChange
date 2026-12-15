@@ -16,6 +16,8 @@ export const queryKeys = {
   paymentHistory: ["history", "payments"] as const,
   transferHistory: ["history", "transfers"] as const,
   adminOverview: ["admin", "overview"] as const,
+  oauthProviders: ["oauth", "providers"] as const,
+  oauthAccounts: ["oauth", "accounts"] as const,
 };
 
 export function createQueryClient(): QueryClient {

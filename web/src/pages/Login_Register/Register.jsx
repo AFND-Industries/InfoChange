@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 
 import AuthLayout from "../../components/AuthLayout";
 import BusyOverlay from "../../components/BusyOverlay";
+import OAuthButtons from "../../components/OAuthButtons";
 import Panel from "../../components/ui/Panel";
 import { useRegister } from "../../hooks/useSession";
 import { useToast } from "../../providers/ToastProvider";
@@ -133,6 +134,12 @@ export default function Register() {
       </div>
 
       <Panel>
+        {activeStep === 0 ? (
+          <div className="ic-auth__oauth">
+            <OAuthButtons divider="o rellena el formulario" />
+          </div>
+        ) : null}
+
         <RegisterStepper steps={STEPS} activeStep={activeStep} />
 
         {register.isError ? (

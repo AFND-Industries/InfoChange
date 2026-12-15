@@ -18,6 +18,11 @@ import { setDatabase } from "./db/client.js";
  */
 const port = Number(process.env.PORT ?? 3003);
 
+// La web se sirve en el puerto de Vite y la API en este, pero el navegador solo
+// ve el de Vite (que hace de proxy). Las URL de vuelta de OAuth tienen que
+// apuntar ahi: es la que se registra en Google y GitHub para desarrollo.
+process.env.PUBLIC_URL ??= "http://localhost:5173";
+
 /** Credenciales del administrador de desarrollo, para poder abrir /admin en local. */
 const DEV_ADMIN = {
   username: "admin",
