@@ -10,7 +10,7 @@ const MODES = [
     value: 0,
     title: "Novato",
     icon: <Mortarboard />,
-    accent: "var(--ic-lime)",
+    accent: "var(--ic-cyan)",
     points: [
       "Gráfico simplificado con lo esencial.",
       "Solo pares contra el dólar (USDT).",
@@ -23,7 +23,7 @@ const MODES = [
     value: 1,
     title: "Profesional",
     icon: <Lightning />,
-    accent: "var(--ic-pay)",
+    accent: "var(--ic-cyan)",
     points: [
       "Gráfico avanzado para análisis técnico.",
       "Todos los pares disponibles.",
@@ -35,9 +35,9 @@ const MODES = [
 ];
 
 const THEMES = [
-  { value: "system", label: "Como el sistema" },
+  { value: "dark", label: "Oscuro (predeterminado)", icon: <MoonStars /> },
   { value: "light", label: "Claro", icon: <Sun /> },
-  { value: "dark", label: "Oscuro", icon: <MoonStars /> },
+  { value: "system", label: "Como el sistema" },
 ];
 
 export default function Configuration() {

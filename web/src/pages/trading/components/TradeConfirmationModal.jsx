@@ -2,7 +2,7 @@ import Button from "react-bootstrap/Button";
 import Modal from "react-bootstrap/Modal";
 
 /** Confirmacion previa a una operacion (solo en modo novato). */
-function TradeConfirmationModal({ show, side, title, body, onConfirm, onHide }) {
+function TradeConfirmationModal({ show, title, body, onConfirm, onHide }) {
   return (
     <Modal show={show} onHide={onHide} centered aria-labelledby="trade-confirmation-modal-title">
       <Modal.Header closeButton>
@@ -20,7 +20,7 @@ function TradeConfirmationModal({ show, side, title, body, onConfirm, onHide }) 
         <Button variant="light" onClick={onHide}>
           Cancelar
         </Button>
-        <Button variant={side === "SELL" ? "danger" : "success"} onClick={onConfirm} autoFocus>
+        <Button variant="primary" onClick={onConfirm} autoFocus>
           Confirmar
         </Button>
       </Modal.Footer>

@@ -1,3 +1,5 @@
+import SectionHeading from "./SectionHeading";
+
 /**
  * Preguntas frecuentes, con <details>/<summary>: acordeon nativo, accesible
  * por teclado y sin depender del JavaScript de Bootstrap.
@@ -74,10 +76,9 @@ export default function FaqSection() {
     <section className="ic-container ic-section" aria-labelledby="faq">
       <div className="row g-4">
         <div className="col-lg-4">
-          <p className="ic-eyebrow">Dudas</p>
-          <h2 id="faq" className="ic-section__title">
+          <SectionHeading index="03" id="faq" kicker="Dudas">
             Preguntas frecuentes
-          </h2>
+          </SectionHeading>
         </div>
         <div className="col-lg-8">
           <div className="ic-faq">

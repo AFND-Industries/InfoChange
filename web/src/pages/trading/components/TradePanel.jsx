@@ -7,7 +7,6 @@
  */
 function TradePanel({
   mode = 0,
-  side,
   available,
   onMax,
   amount,
@@ -20,8 +19,6 @@ function TradePanel({
   busy = false,
   waitingPrice = false,
 }) {
-  const isBuy = side === "BUY";
-
   return (
     <form
       noValidate
@@ -101,7 +98,7 @@ function TradePanel({
 
       <button
         type="submit"
-        className={`btn btn-lg w-100 ${isBuy ? "btn-success" : "btn-danger"}`}
+        className="btn btn-primary btn-lg w-100"
         disabled={busy || waitingPrice}
       >
         {waitingPrice ? "Esperando precio…" : submitLabel}

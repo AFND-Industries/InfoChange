@@ -27,7 +27,7 @@ export default function AdminPage() {
     <PageHeader
       eyebrow="Solo administradores"
       title="Métricas del exchange"
-      accent="var(--ic-admin)"
+      accent="var(--ic-cyan)"
       actions={<ProductBadge product="admin" />}
     />
   );
@@ -66,16 +66,16 @@ export default function AdminPage() {
 
       <div className="row g-3 mb-4">
         <div className="col-6 col-lg-3">
-          <StatTile label="Usuarios" value={numberFormat.format(totals.users)} accent="var(--ic-admin)" />
+          <StatTile label="Usuarios" value={numberFormat.format(totals.users)} accent="var(--ic-cyan)" />
         </div>
         <div className="col-6 col-lg-3">
           <StatTile label="Operaciones" value={numberFormat.format(totals.trades)} accent="var(--ic-cyan)" />
         </div>
         <div className="col-6 col-lg-3">
-          <StatTile label="Saldo total" value={formatUsd(totals.balanceUsd)} accent="var(--ic-pay)" />
+          <StatTile label="Saldo total" value={formatUsd(totals.balanceUsd)} accent="var(--ic-cyan)" />
         </div>
         <div className="col-6 col-lg-3">
-          <StatTile label="Comisiones" value={formatUsd(totals.feesUsd)} accent="var(--ic-lime)" />
+          <StatTile label="Comisiones" value={formatUsd(totals.feesUsd)} accent="var(--ic-cyan)" />
         </div>
       </div>
 
@@ -143,7 +143,7 @@ export default function AdminPage() {
         </div>
 
         <div className="col-lg-6">
-          <Panel title="Últimos bizums" icon={<Send />} accent="var(--ic-bizum)">
+          <Panel title="Últimos bizums" icon={<Send />} accent="var(--ic-cyan)">
             {recentTransfers.length === 0 ? (
               <EmptyState title="Sin bizums todavía" />
             ) : (

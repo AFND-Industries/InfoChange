@@ -19,9 +19,9 @@ import {
 const ToastContext = createContext(null);
 
 const VARIANT_ICON = {
-  success: { Icon: CheckCircleFill, color: "var(--ic-up)" },
+  success: { Icon: CheckCircleFill, color: "var(--ic-cyan-strong)" },
   danger: { Icon: ExclamationTriangleFill, color: "var(--ic-down)" },
-  warning: { Icon: ExclamationCircleFill, color: "var(--ic-pay)" },
+  warning: { Icon: ExclamationCircleFill, color: "var(--ic-cyan-strong)" },
   info: { Icon: InfoCircleFill, color: "var(--ic-cyan-strong)" },
 };
 

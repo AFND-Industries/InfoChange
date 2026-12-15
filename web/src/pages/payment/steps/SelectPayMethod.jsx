@@ -40,7 +40,7 @@ export default function SelectPayMethod({ action, onSelect }) {
             <button
               type="button"
               className="ic-choice"
-              style={{ "--ic-accent": "var(--ic-pay)" }}
+              style={{ "--ic-accent": "var(--ic-cyan)" }}
               onClick={() => onSelect(option.type)}
             >
               <span className="ic-choice__icon" aria-hidden="true">

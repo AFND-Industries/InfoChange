@@ -1,90 +1,107 @@
 /*
- * Tokens de diseno de InfoChange.
+ * Tokens de diseno de InfoChange: "terminal editorial".
  *
- * El lenguaje sale de la propia marca (docs/design): la moneda del logotipo
- * tiene una sombra dura desplazada, y cada producto tiene su color de moneda
- * (InfoChange cian, InfoBizum morado, InfoPay naranja, Admin coral). De ahi el
- * estilo: tinta gruesa, sombras planas sin difuminar y color por seccion.
+ * - Oscuro por defecto; el claro es una opcion (Ajustes o el boton de la
+ *   cabecera). Sin atributo `data-theme` (antes de que cargue el JavaScript) se
+ *   pinta el oscuro, asi que no hay destello.
+ * - Un unico acento: el cian de la moneda del logotipo (docs/design).
+ * - Verde y rojo solo para ganancias y perdidas (variaciones de precio e
+ *   importes que suman o restan). Nunca para botones ni decoracion.
+ * - Lineas finas, reticula visible, titulares en una geometrica tipo Futura y
+ *   cifras en monoespaciada.
  */
 
 :root {
-  /* Superficies y tinta */
-  --ic-paper: #f6f1e7;
-  --ic-paper-2: #ede6d8;
-  --ic-surface: #fffdf8;
-  --ic-ink: #121212;
-  --ic-ink-soft: #4a4740;
-  --ic-muted: #7a7469;
-  --ic-grid: rgba(18, 18, 18, 0.06);
+  /* Superficies */
+  --ic-paper: #0a0c0d;
+  --ic-paper-2: #14191b;
+  --ic-surface: #0f1315;
+  --ic-overlay: rgba(10, 12, 13, 0.82);
 
-  /* Colores de producto (de los SVG de docs/design) */
+  /* Texto */
+  --ic-ink: #e6ebea;
+  --ic-ink-soft: #a3adae;
+  --ic-muted: #6c7678;
+
+  /* Lineas y reticula */
+  --ic-line: rgba(230, 235, 234, 0.09);
+  --ic-line-strong: rgba(230, 235, 234, 0.2);
+  --ic-grid: rgba(146, 220, 229, 0.045);
+  --ic-grid-major: rgba(146, 220, 229, 0.08);
+
+  /* Acento de marca */
   --ic-cyan: #92dce5;
-  --ic-cyan-strong: #2fb6c6;
-  --ic-bizum: #d863ff;
-  --ic-pay: #ffbe58;
-  --ic-admin: #ff7558;
-  --ic-lime: #c6f36b;
+  --ic-cyan-strong: #92dce5; /* texto, enlaces y foco sobre el fondo */
+  --ic-cyan-soft: rgba(146, 220, 229, 0.12);
+  --ic-on-accent: #06191c;
 
-  /* Mercado */
-  --ic-up: #1fae5b;
-  --ic-up-bg: #c9f2d6;
-  --ic-down: #e5383b;
-  --ic-down-bg: #ffd3cf;
+  /* Ganancias y perdidas: el unico uso del verde y el rojo */
+  --ic-up: #3ddc84;
+  --ic-up-bg: rgba(61, 220, 132, 0.12);
+  --ic-down: #ff6363;
+  --ic-down-bg: rgba(255, 99, 99, 0.12);
 
   /* Forma */
-  --ic-stroke: 2.5px;
-  --ic-border: var(--ic-stroke) solid var(--ic-ink);
-  --ic-shadow-color: var(--ic-ink);
-  --ic-shadow-sm: 3px 3px 0 var(--ic-shadow-color);
-  --ic-shadow: 5px 5px 0 var(--ic-shadow-color);
-  --ic-shadow-lg: 8px 8px 0 var(--ic-shadow-color);
-  --ic-radius-sm: 4px;
-  --ic-radius: 8px;
-  --ic-radius-lg: 14px;
+  --ic-stroke: 1px;
+  --ic-border: 1px solid var(--ic-line-strong);
+  --ic-hairline: 1px solid var(--ic-line);
+  --ic-radius-sm: 2px;
+  --ic-radius: 4px;
+  --ic-radius-lg: 6px;
 
   /* Tipografia */
   --ic-font: "Jost", "Futura", "Century Gothic", system-ui, sans-serif;
   --ic-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
 
   /* Movimiento */
-  --ic-press: transform 90ms ease-out, box-shadow 90ms ease-out,
-    background-color 120ms ease-out, color 120ms ease-out;
+  --ic-ease: 140ms cubic-bezier(0.2, 0, 0, 1);
 
-  --ic-header-h: 72px;
+  --ic-header-h: 64px;
+  --ic-grid-size: 40px;
+  color-scheme: dark;
+}
+
+/* Claro: elegido a mano, o "como el sistema" con el sistema en claro. */
+:root[data-theme="light"] {
+  --ic-paper: #f3f2ee;
+  --ic-paper-2: #e9e8e2;
+  --ic-surface: #fbfbf9;
+  --ic-overlay: rgba(243, 242, 238, 0.85);
+  --ic-ink: #0f1213;
+  --ic-ink-soft: #4b5355;
+  --ic-muted: #7c8587;
+  --ic-line: rgba(15, 18, 19, 0.1);
+  --ic-line-strong: rgba(15, 18, 19, 0.24);
+  --ic-grid: rgba(15, 18, 19, 0.045);
+  --ic-grid-major: rgba(15, 18, 19, 0.08);
+  --ic-cyan-strong: #0d7380;
+  --ic-cyan-soft: rgba(13, 115, 128, 0.1);
+  --ic-up: #0b8a4b;
+  --ic-up-bg: rgba(11, 138, 75, 0.1);
+  --ic-down: #c92a2a;
+  --ic-down-bg: rgba(201, 42, 42, 0.09);
   color-scheme: light;
 }
 
-/* Oscuro: la tinta pasa a ser el papel y las sombras siguen siendo planas. */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --ic-paper: #16140f;
-    --ic-paper-2: #1f1c16;
-    --ic-surface: #221f19;
-    --ic-ink: #f3ecdf;
-    --ic-ink-soft: #cfc6b6;
-    --ic-muted: #9a9284;
-    --ic-grid: rgba(243, 236, 223, 0.05);
-    --ic-shadow-color: #5c5446;
-    --ic-up: #3fd27b;
-    --ic-up-bg: #173a25;
-    --ic-down: #ff6b6b;
-    --ic-down-bg: #46201f;
-    color-scheme: dark;
+@media (prefers-color-scheme: light) {
+  :root[data-theme="system"] {
+    --ic-paper: #f3f2ee;
+    --ic-paper-2: #e9e8e2;
+    --ic-surface: #fbfbf9;
+    --ic-overlay: rgba(243, 242, 238, 0.85);
+    --ic-ink: #0f1213;
+    --ic-ink-soft: #4b5355;
+    --ic-muted: #7c8587;
+    --ic-line: rgba(15, 18, 19, 0.1);
+    --ic-line-strong: rgba(15, 18, 19, 0.24);
+    --ic-grid: rgba(15, 18, 19, 0.045);
+    --ic-grid-major: rgba(15, 18, 19, 0.08);
+    --ic-cyan-strong: #0d7380;
+    --ic-cyan-soft: rgba(13, 115, 128, 0.1);
+    --ic-up: #0b8a4b;
+    --ic-up-bg: rgba(11, 138, 75, 0.1);
+    --ic-down: #c92a2a;
+    --ic-down-bg: rgba(201, 42, 42, 0.09);
+    color-scheme: light;
   }
-}
-
-:root[data-theme="dark"] {
-  --ic-paper: #16140f;
-  --ic-paper-2: #1f1c16;
-  --ic-surface: #221f19;
-  --ic-ink: #f3ecdf;
-  --ic-ink-soft: #cfc6b6;
-  --ic-muted: #9a9284;
-  --ic-grid: rgba(243, 236, 223, 0.05);
-  --ic-shadow-color: #5c5446;
-  --ic-up: #3fd27b;
-  --ic-up-bg: #173a25;
-  --ic-down: #ff6b6b;
-  --ic-down-bg: #46201f;
-  color-scheme: dark;
 }

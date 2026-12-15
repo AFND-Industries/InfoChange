@@ -102,7 +102,7 @@ export default function Header() {
                       to={item.to}
                       end={item.end}
                       onClick={close}
-                      className={`ic-nav__link${item.admin ? " ic-nav__link--admin" : ""}`}
+                      className="ic-nav__link"
                     >
                       <span aria-hidden="true">{item.icon}</span>
                       {item.label}

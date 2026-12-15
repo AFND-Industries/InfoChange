@@ -138,7 +138,7 @@ export default function Payment() {
       </div>
 
       <Panel>
-        <RegisterStepper steps={steps} activeStep={step - 1} accent="var(--ic-pay)" />
+        <RegisterStepper steps={steps} activeStep={step - 1} accent="var(--ic-cyan)" />
 
         {step === 1 ? (
           <SelectPayMethod action={cart.action} onSelect={selectMethod} />

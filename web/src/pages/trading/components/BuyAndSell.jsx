@@ -239,7 +239,6 @@ function BuyAndSell() {
 
     const panelProps = isBuy
         ? {
-            side: "BUY",
             available: `${formatAsset(balanceOf(pair.quoteAsset), quoteDecimals)}${quoteSuffix}`,
             onMax: fillMax("BUY"),
             amount: {
@@ -268,7 +267,6 @@ function BuyAndSell() {
             onSubmit: () => submit("BUY"),
         }
         : {
-            side: "SELL",
             available: `${formatAsset(balanceOf(pair.baseAsset))} ${baseLabel}`,
             onMax: fillMax("SELL"),
             amount: {
@@ -306,8 +304,8 @@ function BuyAndSell() {
                 idPrefix="order"
                 stretch
                 options={[
-                    { value: "BUY", label: "Comprar", accent: "var(--ic-up)", panelId: "order-form" },
-                    { value: "SELL", label: "Vender", accent: "var(--ic-down)", panelId: "order-form" },
+                    { value: "BUY", label: "Comprar", panelId: "order-form" },
+                    { value: "SELL", label: "Vender", panelId: "order-form" },
                 ]}
                 value={visibleSide}
                 onChange={setVisibleSide}
@@ -343,7 +341,6 @@ function BuyAndSell() {
 
             <TradeConfirmationModal
                 show={confirmation !== null}
-                side={confirmation?.side}
                 title={confirmation?.side === "SELL" ? "Confirmar venta" : "Confirmar compra"}
                 body={
                     confirmation === null ? null : confirmation.side === "BUY" ? (

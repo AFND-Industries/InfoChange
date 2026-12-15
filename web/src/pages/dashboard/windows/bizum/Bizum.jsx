@@ -144,7 +144,7 @@ export default function Bizum() {
       />
 
       <div className="col-lg-7">
-        <Panel accent="var(--ic-bizum)" title="Enviar dinero" icon={<Send />}>
+        <Panel accent="var(--ic-cyan)" title="Enviar dinero" icon={<Send />}>
           <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
             <ProductBadge product="bizum" tagline="Al instante entre usuarios" />
             <div className="text-md-end">
@@ -255,7 +255,7 @@ export default function Bizum() {
 
             <button
               type="submit"
-              className="btn btn-lg w-100 ic-btn-bizum mt-2"
+              className="btn btn-primary btn-lg w-100 mt-2"
               disabled={!canSend || transfer.isPending}
             >
               <Send aria-hidden="true" />

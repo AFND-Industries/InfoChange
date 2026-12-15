@@ -17,7 +17,7 @@ export default function TradeItem({ trade }) {
       </span>
       <div className="ic-row__main">
         <p className="ic-row__title">
-          <span className={`ic-tag ${isBuy ? "ic-tag--up" : "ic-tag--down"} me-2`}>
+          <span className={`ic-tag${isBuy ? " ic-tag--accent" : ""} me-2`}>
             {isBuy ? "Compra" : "Venta"}
           </span>
           {baseName}

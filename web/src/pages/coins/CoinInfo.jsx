@@ -111,7 +111,7 @@ export default function CoinInfo() {
             </p>
           </div>
         </div>
-        <Link to={`/trading/${pairSymbol}`} className="btn btn-success btn-lg">
+        <Link to={`/trading/${pairSymbol}`} className="btn btn-primary btn-lg">
           <GraphUpArrow aria-hidden="true" /> Comprar {asset}
         </Link>
       </header>

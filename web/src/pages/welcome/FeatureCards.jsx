@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 
 import { ArrowUpRight, CoinIcon, GraphUpArrow, Wallet2 } from "../../lib/icons";
+import SectionHeading from "./SectionHeading";
 
 /**
  * Las tres secciones de la aplicacion. Cada tarjeta es entera un enlace (antes
@@ -11,21 +12,18 @@ const CARDS = [
   {
     to: "/coins",
     icon: <CoinIcon />,
-    accent: "var(--ic-cyan)",
     title: "Monedas",
     text: "Cotización, volumen y variación de cada activo, con ficha, gráfico y noticias.",
   },
   {
     to: "/trading",
     icon: <GraphUpArrow />,
-    accent: "var(--ic-lime)",
     title: "Trading",
     text: "Gráficos interactivos y compraventa al precio de mercado, en modo novato o profesional.",
   },
   {
     to: "/dashboard",
     icon: <Wallet2 />,
-    accent: "var(--ic-pay)",
     title: "Tu cartera",
     text: "Saldo valorado al momento, historial descargable en PDF y envíos a otros usuarios.",
   },
@@ -34,16 +32,20 @@ const CARDS = [
 export default function FeatureCards() {
   return (
     <section className="ic-container ic-section" aria-labelledby="secciones">
-      <p className="ic-eyebrow">Qué puedes hacer</p>
-      <h2 id="secciones" className="ic-section__title">
+      <SectionHeading index="02" id="secciones" kicker="Qué puedes hacer">
         Todo lo de un exchange, sin el riesgo
-      </h2>
-      <div className="row g-4">
-        {CARDS.map((card) => (
-          <div className="col-md-4" key={card.to}>
-            <Link to={card.to} className="ic-feature" style={{ "--ic-accent": card.accent }}>
-              <span className="ic-feature__icon" aria-hidden="true">
-                {card.icon}
+      </SectionHeading>
+      <div className="ic-features">
+        {CARDS.map((card, index) => (
+          <div key={card.to}>
+            <Link to={card.to} className="ic-feature">
+              <span className="d-flex justify-content-between align-items-start">
+                <span className="ic-feature__icon" aria-hidden="true">
+                  {card.icon}
+                </span>
+                <span className="ic-mono small text-secondary">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
               </span>
               <span className="ic-feature__title">
                 {card.title}

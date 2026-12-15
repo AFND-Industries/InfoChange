@@ -119,7 +119,6 @@ export default function CoinsPage() {
               label={`Más sube · ${movers.best.baseAsset}`}
               value={formatPrice(movers.best.price)}
               delta={movers.best.changeValue}
-              accent="var(--ic-up)"
             />
           </div>
           <div className="col-md-4">
@@ -127,7 +126,6 @@ export default function CoinsPage() {
               label={`Más baja · ${movers.worst.baseAsset}`}
               value={formatPrice(movers.worst.price)}
               delta={movers.worst.changeValue}
-              accent="var(--ic-down)"
             />
           </div>
         </div>

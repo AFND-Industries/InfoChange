@@ -6,13 +6,14 @@ import { useSession } from "../../hooks/useSession";
 import EmailPrompt from "./EmailPrompt";
 import FaqSection from "./FaqSection";
 import FeatureCards from "./FeatureCards";
+import SectionHeading from "./SectionHeading";
 
 import "./welcome.css";
 
 const FACTS = [
-  { value: "10.000", unit: "USDT", label: "de saldo ficticio al registrarte" },
-  { value: "0,065", unit: "%", label: "de comisión por operación" },
-  { value: "24/7", unit: "", label: "cotizaciones reales de Binance" },
+  { value: "10.000", unit: "USDT", label: "Saldo ficticio al registrarte" },
+  { value: "0,065", unit: "%", label: "Comisión por operación" },
+  { value: "24/7", unit: "", label: "Cotizaciones reales de Binance" },
 ];
 
 const STEPS = [
@@ -46,13 +47,19 @@ export default function Welcome() {
     <div className="ic-welcome">
       <section className="ic-hero">
         <div className="ic-container">
-          <div className="row g-4 g-lg-5 align-items-center">
+          <p className="ic-status">
+            <span className="ic-live-dot" aria-hidden="true" /> Mercado en vivo
+            <span aria-hidden="true">/</span> Binance spot
+            <span aria-hidden="true">/</span> Dinero ficticio
+          </p>
+
+          <div className="row g-4 g-lg-5 align-items-end">
             <div className="col-lg-7">
-              <p className="ic-eyebrow">Simulador de exchange · Precios reales</p>
               <h1 className="ic-hero__title">
                 Opera cripto real
                 <br />
-                con dinero <mark>de mentira</mark>.
+                con dinero <span className="ic-accent">de mentira</span>
+                <span className="ic-cursor" aria-hidden="true" />
               </h1>
               <p className="ic-hero__lead">
                 Aprende a comprar, vender y gestionar una cartera con las cotizaciones
@@ -75,9 +82,12 @@ export default function Welcome() {
             </div>
 
             <div className="col-lg-5">
-              <figure className="ic-hero__chart">
-                <figcaption className="ic-hero__sticker">
-                  <span className="ic-live-dot" aria-hidden="true" /> En vivo
+              <figure className="ic-hero__chart ic-frame">
+                <figcaption className="ic-hero__chart-bar">
+                  <span>BTC / USD · 3M</span>
+                  <span className="ic-accent">
+                    <span className="ic-live-dot" aria-hidden="true" /> En vivo
+                  </span>
                 </figcaption>
                 <TradingViewWidget />
               </figure>
@@ -85,17 +95,15 @@ export default function Welcome() {
           </div>
 
           <dl className="ic-facts">
-            {FACTS.map((fact) => (
+            {FACTS.map((fact, index) => (
               <div className="ic-fact" key={fact.label}>
-                <dt className="visually-hidden">{fact.label}</dt>
-                <dd>
-                  <span className="ic-fact__value ic-numeric">
-                    {fact.value}
-                    <small>{fact.unit}</small>
-                  </span>
-                  <span className="ic-fact__label" aria-hidden="true">
-                    {fact.label}
-                  </span>
+                <dt className="ic-fact__label">
+                  <span className="ic-accent">[{String(index + 1).padStart(2, "0")}]</span>{" "}
+                  {fact.label}
+                </dt>
+                <dd className="ic-fact__value ic-numeric">
+                  {fact.value}
+                  {fact.unit ? <small>{fact.unit}</small> : null}
                 </dd>
               </div>
             ))}
@@ -104,10 +112,9 @@ export default function Welcome() {
       </section>
 
       <section className="ic-container ic-section" aria-labelledby="como-funciona">
-        <p className="ic-eyebrow">Cómo funciona</p>
-        <h2 id="como-funciona" className="ic-section__title">
+        <SectionHeading index="01" id="como-funciona" kicker="Cómo funciona">
           Tres pasos y estás dentro
-        </h2>
+        </SectionHeading>
         <ol className="ic-steps-grid">
           {STEPS.map((step) => (
             <li key={step.n} className="ic-howto">

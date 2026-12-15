@@ -22,7 +22,7 @@ const PAGE = 8;
 const TABS = [
   { value: "trades", label: "Operaciones" },
   { value: "payments", label: "Ingresos y retiradas" },
-  { value: "transfers", label: "Bizums", accent: "var(--ic-bizum)" },
+  { value: "transfers", label: "Bizums", accent: "var(--ic-cyan)" },
 ];
 
 const nameOf = (person) => person?.username ?? `#${person?.id ?? "?"}`;

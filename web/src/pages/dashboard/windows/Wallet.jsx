@@ -79,7 +79,7 @@ export default function Wallet() {
           <StatTile
             label="Equivalente en BTC"
             value={`${formatAsset(totalBtc, 6)} BTC`}
-            accent="var(--ic-pay)"
+            accent="var(--ic-cyan)"
           />
         </div>
         <div className="col-md-4">
@@ -87,7 +87,7 @@ export default function Wallet() {
             label="USDT disponible"
             value={formatUsd(usdtBalance)}
             hint="Para operar, enviar o retirar"
-            accent="var(--ic-lime)"
+            accent="var(--ic-cyan)"
           />
         </div>
       </div>

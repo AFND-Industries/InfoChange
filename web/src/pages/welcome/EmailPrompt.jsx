@@ -36,7 +36,7 @@ export default function EmailPrompt() {
           value={identifier}
           onChange={(event) => setIdentifier(event.target.value)}
         />
-        <button type="submit" className="btn btn-dark">
+        <button type="submit" className="btn btn-primary">
           Entrar <ArrowRight aria-hidden="true" />
         </button>
       </form>

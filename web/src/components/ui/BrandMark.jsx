@@ -1,5 +1,5 @@
 /**
- * Logotipo: la palabra "Infochange" y la moneda cian con sombra dura, tal y
+ * Logotipo: la palabra "Infochange" y la moneda cian, tal y
  * como estan en docs/design/banner, pero en CSS en lugar de un PNG de 200x50
  * (escala, respeta el tema oscuro y pesa cero).
  */

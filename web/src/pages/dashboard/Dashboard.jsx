@@ -28,7 +28,7 @@ const TABS = [
     label: "Bizum",
     icon: <Send />,
     Component: Bizum,
-    accent: "var(--ic-bizum)",
+    accent: "var(--ic-cyan)",
   },
   { value: "perfil", label: "Perfil", icon: <Person />, Component: Profile },
   { value: "ajustes", label: "Ajustes", icon: <Sliders />, Component: Configuration },

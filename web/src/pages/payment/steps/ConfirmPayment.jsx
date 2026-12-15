@@ -76,7 +76,7 @@ export default function ConfirmPayment({
         </button>
         <button
           type="button"
-          className="btn btn-warning btn-lg"
+          className="btn btn-primary btn-lg"
           onClick={onConfirm}
           disabled={pending || insufficient}
         >

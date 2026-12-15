@@ -4,13 +4,19 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: 1rem;
-  margin-bottom: 1.5rem;
+  padding-bottom: 1.25rem;
+  margin-bottom: 1.75rem;
+  border-bottom: var(--ic-hairline);
+}
+
+.ic-trade-head .ic-eyebrow {
+  color: var(--ic-cyan-strong);
 }
 
 .ic-trade-head__title {
-  font-size: clamp(1.75rem, 4vw, 2.75rem);
-  font-weight: 800;
-  letter-spacing: -0.03em;
+  font-size: clamp(1.9rem, 4.4vw, 3rem);
+  font-weight: 600;
+  letter-spacing: -0.035em;
   margin: 0;
 }
 
@@ -18,30 +24,30 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  padding: 0.5rem 0.9rem;
-  background: var(--ic-surface);
-  border: var(--ic-border);
-  border-radius: var(--ic-radius);
-  box-shadow: var(--ic-shadow-sm);
+  padding: 0.55rem 0.9rem;
+}
+
+.ic-trade-head__price .ic-eyebrow {
+  color: var(--ic-ink-soft);
+  margin-bottom: 0.25rem;
 }
 
 .ic-trade-head__price > .ic-numeric {
-  font-size: 1.6rem;
-  font-weight: 600;
-  line-height: 1.1;
+  font-size: 1.75rem;
+  font-weight: 500;
+  line-height: 1.05;
 }
 
 .ic-trade-head__price small {
-  font-size: 0.55em;
+  font-size: 0.5em;
   color: var(--ic-ink-soft);
 }
 
 .ic-chart-frame {
   height: clamp(380px, 62vh, 620px);
   background: var(--ic-surface);
-  border: var(--ic-border);
+  border: 1px solid var(--ic-line-strong);
   border-radius: var(--ic-radius-lg);
-  box-shadow: var(--ic-shadow);
   overflow: hidden;
 }
 
@@ -63,18 +69,14 @@
   padding: 1.5rem;
 }
 
-.ic-seg--order .ic-seg__item.is-active {
-  color: #fff;
-}
-
 .ic-order-summary {
   display: grid;
   gap: 0.35rem;
   margin: 0 0 1rem;
   padding: 0.75rem 0.9rem;
-  background: var(--ic-paper-2);
-  border: 2px dashed color-mix(in srgb, var(--ic-ink) 40%, transparent);
+  border: 1px dashed var(--ic-line-strong);
   border-radius: var(--ic-radius);
+  font-size: 0.92rem;
 }
 
 .ic-order-summary > div {
@@ -84,20 +86,18 @@
 }
 
 .ic-order-summary dt {
-  font-weight: 500;
+  font-weight: 400;
   color: var(--ic-ink-soft);
 }
 
 .ic-order-summary dd {
   margin: 0;
-  font-weight: 600;
   text-align: right;
 }
 
 .ic-login-cta {
   padding: 1rem;
-  background: color-mix(in srgb, var(--ic-cyan) 25%, var(--ic-surface));
-  border: 2px dashed var(--ic-ink);
+  border: 1px dashed var(--ic-line-strong);
   border-radius: var(--ic-radius);
 }
 
@@ -114,9 +114,10 @@
   align-items: center;
   gap: 0.7rem;
   width: 100%;
-  padding: 0.55rem 0.6rem;
-  border: 2px solid transparent;
-  border-radius: var(--ic-radius);
+  padding: 0.5rem 0.6rem;
+  border: 0;
+  border-left: 2px solid transparent;
+  border-radius: var(--ic-radius-sm);
   background: transparent;
   color: var(--ic-ink);
   text-align: left;
@@ -127,39 +128,39 @@
 }
 
 .ic-market-item.is-active {
-  background: var(--ic-cyan);
-  color: #121212;
-  border-color: var(--ic-ink);
+  background: var(--ic-cyan-soft);
+  border-left-color: var(--ic-cyan);
+}
+
+.ic-market-item.is-active .ic-numeric {
+  color: var(--ic-cyan-strong);
 }
 
 .ic-market-item__name {
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .ic-market-item__name mark {
   padding: 0;
-  background: var(--ic-pay);
-  color: #121212;
+  background: transparent;
+  color: var(--ic-cyan-strong);
 }
 
 .ic-market-item__name small {
-  color: var(--ic-ink-soft);
-  font-weight: 500;
-}
-
-.ic-market-item.is-active .ic-market-item__name small {
-  color: #121212;
+  color: var(--ic-muted);
+  font-weight: 400;
 }
 
 /* ---------- Cinta de cotizaciones ---------- */
 
 .ic-ticker {
-  margin-top: -28px;
-  margin-bottom: 1.75rem;
-  background: var(--ic-ink);
-  color: var(--ic-paper);
-  border-bottom: var(--ic-border);
+  margin-top: -32px;
+  margin-bottom: 2rem;
+  background: var(--ic-overlay);
+  border-bottom: var(--ic-hairline);
   overflow: hidden;
+  font-family: var(--ic-mono);
+  font-size: 0.8rem;
 }
 
 .ic-ticker__track {
@@ -168,7 +169,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  animation: ic-ticker 40s linear infinite;
+  animation: ic-ticker 45s linear infinite;
 }
 
 .ic-ticker:hover .ic-ticker__track,
@@ -180,19 +181,19 @@
   display: inline-flex;
   gap: 0.6rem;
   padding: 0.55rem 1.25rem;
-  color: inherit;
+  color: var(--ic-ink-soft);
   text-decoration: none;
-  border-right: 1.5px solid color-mix(in srgb, var(--ic-paper) 25%, transparent);
-  font-size: 0.9rem;
+  border-right: var(--ic-hairline);
 }
 
 .ic-ticker a:hover {
-  background: var(--ic-cyan);
-  color: #121212;
+  color: var(--ic-ink);
+  background: var(--ic-cyan-soft);
 }
 
 .ic-ticker strong {
-  font-weight: 700;
+  font-weight: 500;
+  color: var(--ic-cyan-strong);
 }
 
 @keyframes ic-ticker {

@@ -26,7 +26,7 @@ export default function BizumConfirmationModal({ show, onHide, recipient, amount
         <Button variant="light" onClick={onHide}>
           Cancelar
         </Button>
-        <Button className="ic-btn-bizum" onClick={onConfirm} autoFocus>
+        <Button variant="primary" onClick={onConfirm} autoFocus>
           Enviar
         </Button>
       </Modal.Footer>
