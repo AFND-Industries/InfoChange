@@ -309,17 +309,12 @@ está en [oauth.md](./oauth.md):
 
 ## Dependencias de desarrollo
 
-Quedan avisos en herramientas que **no se despliegan**:
-
-| Paquete | Origen | Motivo |
-| --- | --- | --- |
-| `tar` | `@capacitor/cli` | El arreglo exige saltar de Capacitor 6 a 8 |
-| `esbuild` antiguo | `drizzle-kit`, vía `@esbuild-kit` | Solo al generar migraciones |
-| `glob` / `minimatch` | `eslint`, `@capacitor/cli` | El arreglo exige saltos de versión mayor |
-
-`@hono/node-server` pasa a la 2.x: ya no se usa como adaptador de Vercel (ver
-[despliegue-notas.md](./despliegue-notas.md)), solo en el servidor de desarrollo.
-El detalle está en [dependencias.md](./dependencias.md).
+Solo queda `tar` 6, a través de `@capacitor/cli` 6. Se usa únicamente para
+extraer las plantillas que trae el propio paquete. Forzar `tar` 8 rompe `cap
+sync`, así que el arreglo es pasar a Capacitor 8 o 9. Los demás avisos de
+desarrollo (`minimatch`, `glob`, el `esbuild` de `drizzle-kit`) se han resuelto
+con `overrides` comprobados. El detalle está en
+[dependencias.md](./dependencias.md).
 
 ---
 

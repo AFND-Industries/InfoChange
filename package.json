@@ -35,8 +35,14 @@
   },
   "overrides": {
     "jspdf": "^4.2.1",
-    "tar": "^7.4.3",
-    "brace-expansion": "^2.0.2"
+    "brace-expansion": "^2.0.2",
+    "minimatch@>=7 <11.0.8": "^11.0.8",
+    "@esbuild-kit/core-utils": {
+      "esbuild": "^0.25.0"
+    },
+    "rimraf": {
+      "glob": "^15.0.5"
+    }
   },
   "devDependencies": {
     "esbuild": "^0.25.0",

@@ -1,3 +1,5 @@
+import { randomInt } from "node:crypto";
+
 import { and, eq, sql } from "drizzle-orm";
 import { Hono, type Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
@@ -274,7 +276,9 @@ async function createOAuthUser(
 
   for (let attempt = 0; attempt < 6; attempt += 1) {
     const username =
-      attempt === 0 ? base : `${base.slice(0, 24)}-${Math.floor(1000 + Math.random() * 9000)}`;
+      // Sufijo con el generador criptografico: `Math.random()` es predecible y
+      // no tiene sitio en la creacion de cuentas.
+      attempt === 0 ? base : `${base.slice(0, 24)}-${randomInt(1000, 10000)}`;
 
     const result = await db.transaction(async (tx) => {
       const [created] = await tx

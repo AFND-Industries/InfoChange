@@ -6,7 +6,10 @@ vulnerabilidades** en la rama `main` de la v1.
 | Alcance | Críticas | Altas | Moderadas |
 | --- | --- | --- | --- |
 | **Producción** (lo que se despliega) | 0 | 0 | 0 |
-| Herramientas de desarrollo | 1 | 1 | 7 |
+| Herramientas de desarrollo | 1 | 1 | 0 |
+
+Las dos que quedan son el mismo paquete, `tar`, que trae `@capacitor/cli` 6
+(ver abajo).
 
 La CI comprueba en cada push que producción siga a cero (`npm audit --omit=dev
 --audit-level=high`).
@@ -52,21 +55,33 @@ rediseño, así que también desaparecen de la superficie.
 
 ## Lo que queda en herramientas de desarrollo
 
-Ninguno de estos paquetes se despliega: solo se ejecutan en tu máquina o en la
-integración continua, sobre este mismo código.
+### `tar` 6, a través de `@capacitor/cli` 6 (crítica y alta)
 
-| Paquete | Por qué se queda |
-| --- | --- |
-| `@capacitor/cli` y sus `tar`, `rimraf`, `glob` | Solo interviene al empaquetar la aplicación Android (`npm run cap:sync`). Actualizar a la 8 obliga a subir todo el conjunto de Capacitor. |
-| `eslint` y su cadena `minimatch` / `brace-expansion` | El arreglo es ESLint 10, un cambio mayor que toca la configuración de los dos paquetes del monorepo. |
-| `eslint-plugin-react` | Misma cadena de `minimatch`. |
-| `esbuild` antiguo (vía `drizzle-kit` → `@esbuild-kit`) | Solo interviene al generar migraciones. |
+Los avisos tratan de recorridos de ruta y enlaces simbólicos al **extraer un
+archivo `.tar` malicioso**. Capacitor solo usa `tar` para descomprimir sus
+propias plantillas, que vienen dentro del paquete en `node_modules`, al
+ejecutar `cap add` y `cap sync`. Nunca procesa un archivo de fuera.
 
-Son denegaciones de servicio y escrituras de ficheros que exigen ejecutar la
-herramienta contra una entrada preparada. En un repositorio donde la entrada es
-tu propio código, el riesgo es teórico.
+Forzar `tar` 8 con un `override` rompe `cap sync`: Capacitor 6 lo importa como
+`tar.default.extract`, y desde la 7 `tar` ya no tiene exportación por defecto.
+Se probó y falló. El arreglo real es pasar a Capacitor 8 o 9, que usan `tar` 8.
+Eso exige migrar el proyecto Android (`npx cap migrate`: Gradle, SDK y Java) y
+probarlo en un dispositivo, así que va aparte.
 
----
+### Resueltas con `overrides`
+
+En `package.json`, comprobadas una por una:
+
+| Override | Por qué | Comprobación |
+| --- | --- | --- |
+| `minimatch@>=7 <11.0.8` → `^11.0.8` | DoS por patrones (cadena de `glob` y `eslint`) | `verify` completo |
+| `rimraf` → `glob ^15` | `glob` 9 ignoraba `AbortSignal` y algunos `ignore` | `rimraf.sync` de Capacitor funciona |
+| `@esbuild-kit/core-utils` → `esbuild ^0.25` | El `esbuild` 0.18 de `drizzle-kit` exponía su servidor de desarrollo | `drizzle-kit generate` funciona |
+
+El `override` de `tar` (`^7.4.3`) que había antes **nunca se aplicaba**: npm
+respeta lo que ya está en el lockfile. Si se hubiera aplicado, habría roto
+`cap sync` igual. Se ha quitado. Para que npm aplique un `override` nuevo hay
+que regenerar el lockfile desde cero.
 
 ## Cómo comprobarlo
 
@@ -75,4 +90,4 @@ npm audit --omit=dev   # solo lo que se despliega
 npm audit              # todo, incluidas las herramientas
 ```
 
-Cuando ESLint 10 y Capacitor 8 se aborden, ambos números deberían llegar a cero.
+Con Capacitor 8 o posterior, el total debería quedar a cero.
