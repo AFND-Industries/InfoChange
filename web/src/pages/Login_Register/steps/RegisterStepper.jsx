@@ -1,46 +1,34 @@
 /**
- * Indicador de pasos del registro.
- *
- * Sustituye al `<Stepper>` de MUI, que arrastraba toda la libreria (y Emotion)
- * solo para pintar tres circulos. Aqui son clases de Bootstrap y el paso en
- * curso se anuncia con `aria-current="step"`.
+ * Indicador de pasos del registro: barras que se rellenan con el color de la
+ * marca. El paso en curso se anuncia con `aria-current="step"`.
  */
-export default function RegisterStepper({ steps, activeStep }) {
+export default function RegisterStepper({ steps, activeStep, accent }) {
   return (
     <ol
-      className="list-unstyled d-flex justify-content-between align-items-start gap-2 mb-0 px-2 py-3"
-      aria-label="Progreso del registro"
-      // `list-unstyled` pone `list-style: none`, y con eso Safari deja de
-      // exponer la lista como tal; el rol explicito conserva el recuento de
-      // pasos que anuncia el lector de pantalla.
+      className="ic-steps"
+      aria-label="Progreso"
+      // Con `list-style: none` Safari deja de exponer la lista como tal; el rol
+      // explicito conserva el recuento de pasos que anuncia el lector.
       role="list"
+      style={accent ? { "--ic-accent": accent } : undefined}
     >
       {steps.map((label, index) => {
         const isActive = index === activeStep;
         const isCompleted = index < activeStep;
-        const circleStyle =
-          isActive || isCompleted
-            ? "bg-primary border-primary text-white"
-            : "bg-light border-secondary-subtle text-secondary";
 
         return (
           <li
             key={label}
-            className="d-flex flex-column align-items-center flex-fill text-center"
+            className={`ic-step${isActive ? " is-current" : ""}${isCompleted ? " is-done" : ""}`}
             aria-current={isActive ? "step" : undefined}
           >
-            <span
-              className={`d-flex align-items-center justify-content-center rounded-circle border fw-bold ${circleStyle}`}
-              style={{ width: "2.25rem", height: "2.25rem" }}
-              aria-hidden="true"
-            >
-              {index + 1}
+            <span className="ic-step__bar" aria-hidden="true" />
+            <span className="ic-step__num" aria-hidden="true">
+              {String(index + 1).padStart(2, "0")}
             </span>
-            <span className={`small mt-2 ${isActive ? "fw-bold" : "text-muted"}`}>
-              {label}
-            </span>
+            <span>{label}</span>
             <span className="visually-hidden">
-              {`Paso ${index + 1} de ${steps.length}: `}
+              {`, paso ${index + 1} de ${steps.length}: `}
               {isCompleted ? "completado" : isActive ? "paso actual" : "pendiente"}
             </span>
           </li>

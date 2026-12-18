@@ -100,6 +100,9 @@ export interface Transfer {
   asset: string;
   amount: string;
   createdAt: string;
+  /** Resumen publico de cada parte, para pintar el historial sin mas consultas. */
+  sender: UserSummary;
+  recipient: UserSummary;
 }
 
 export interface Payment {

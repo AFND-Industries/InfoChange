@@ -3,7 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0d6efd" />
+    <meta name="theme-color" content="#0a0c0d" />
+    <meta name="color-scheme" content="dark light" />
 
     <title>InfoChange - Simulador de trading de criptomonedas</title>
     <meta
@@ -38,9 +39,8 @@
     <link rel="icon" href="/favicon.ico" sizes="any" />
 
     <!--
-      Bootstrap se importa desde npm en main.jsx. Cargarlo por CDN dejaba la
-      aplicacion a merced de que jsdelivr respondiese, y el codigo daba por hecho
-      que existia un `window.bootstrap` global.
+      Todo (Bootstrap, tipografias) se sirve desde el propio dominio: la CSP de
+      vercel.json no admite hojas de estilo ni fuentes de terceros.
     -->
     <link rel="preconnect" href="https://s2.coinmarketcap.com" crossorigin />
   </head>

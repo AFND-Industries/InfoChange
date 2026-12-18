@@ -1,10 +1,13 @@
 import { useEffect, useRef } from "react";
 
+import { useTheme } from "../../../lib/theme";
+
 const WIDGET_SRC =
   "https://s3.tradingview.com/external-embedding/embed-widget-symbol-overview.js";
 
 function SimpleChart({ symbol }) {
   const containerRef = useRef(null);
+  const { resolved } = useTheme();
 
   useEffect(() => {
     const container = containerRef.current;
@@ -22,11 +25,16 @@ function SimpleChart({ symbol }) {
       width: "100%",
       height: "100%",
       locale: "es",
+      colorTheme: resolved,
+      isTransparent: true,
       autosize: false,
       hideMarketStatus: true,
       scalePosition: "right",
       scaleMode: "Normal",
-      fontFamily: "Arial, sans-serif",
+      fontFamily: "Jost, sans-serif",
+      lineColor: "#2fb6c6",
+      topColor: "rgba(146, 220, 229, 0.45)",
+      bottomColor: "rgba(146, 220, 229, 0)",
       fontSize: "10",
       noTimeScale: false,
       valuesTracking: "1",
@@ -50,10 +58,10 @@ function SimpleChart({ symbol }) {
         container.removeChild(container.firstChild);
       }
     };
-  }, [symbol]);
+  }, [symbol, resolved]);
 
   return (
-    <div className="tradingview-widget-container" ref={containerRef}></div>
+    <div className="tradingview-widget-container h-100" ref={containerRef}></div>
   );
 }
 

@@ -1,33 +1,39 @@
 import Avatar from "../../../../../components/Avatar";
-import "./UserItem.css";
 
-export default function UserItem({ user, onClick = () => {} }) {
+/**
+ * Un usuario: avatar, @usuario y nombre. Dentro de la lista de sugerencias es
+ * una opcion del `listbox` (se elige con clic o con el teclado desde el campo
+ * de busqueda); fuera, un simple bloque.
+ */
+export default function UserItem({ user, onClick, active = false, id, as }) {
+  const content = (
+    <>
+      <Avatar username={user.username} name={`${user.firstName} ${user.lastName}`} size={40} />
+      <span className="d-flex flex-column">
+        <span className="fw-semibold">@{user.username}</span>
+        <span className="text-secondary small">
+          {user.firstName} {user.lastName}
+        </span>
+      </span>
+    </>
+  );
+
+  if (as === "div") return <div className="ic-user-item">{content}</div>;
+
   return (
     <li
-      role="button"
-      onClick={onClick}
-      tabIndex={0}
-      onKeyDown={(event) => {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          onClick();
-        }
+      id={id}
+      role="option"
+      aria-selected={active}
+      className={`ic-user-item${active ? " is-active" : ""}`}
+      // `mousedown` en lugar de `click`: se dispara antes de que el campo
+      // pierda el foco.
+      onMouseDown={(event) => {
+        event.preventDefault();
+        onClick?.();
       }}
     >
-      <div className="user-item d-flex align-items-center">
-        <Avatar
-          username={user.username}
-          size={50}
-          rounded={false}
-          className="rounded rounded-5 me-2"
-        />
-        <div className="d-flex flex-column">
-          <span>{user.username}</span>
-          <span className="text-secondary" style={{ fontSize: "0.9em" }}>
-            {user.firstName} {user.lastName}
-          </span>
-        </div>
-      </div>
+      {content}
     </li>
   );
 }

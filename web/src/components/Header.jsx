@@ -1,135 +1,163 @@
-import Container from "react-bootstrap/Container";
+import { useState } from "react";
 import Dropdown from "react-bootstrap/Dropdown";
-import Nav from "react-bootstrap/Nav";
 import Navbar from "react-bootstrap/Navbar";
-import { Person } from "react-bootstrap-icons";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import {
+  BoxArrowRight,
+  CoinIcon,
+  GraphUpArrow,
+  Grid1x2,
+  HouseDoor,
+  List,
+  MoonStars,
+  PersonCircle,
+  ShieldLock,
+  Sun,
+  X,
+} from "../lib/icons";
+import { Link, NavLink, useNavigate } from "react-router-dom";
 
-import banner from "../assets/banner.png";
-import BusyOverlay from "./BusyOverlay";
 import { useLogout, useSession } from "../hooks/useSession";
+import { useTheme } from "../lib/theme";
 import { useToast } from "../providers/ToastProvider";
-
-import "./header.css";
+import BusyOverlay from "./BusyOverlay";
+import BrandMark from "./ui/BrandMark";
 
 const BASE_ITEMS = [
-  { link: "", name: "Inicio" },
-  { link: "coins", name: "Monedas" },
-  { link: "trading", name: "Trading" },
+  { to: "/", label: "Inicio", icon: <HouseDoor />, end: true },
+  { to: "/coins", label: "Monedas", icon: <CoinIcon /> },
+  { to: "/trading", label: "Trading", icon: <GraphUpArrow /> },
 ];
+
+export function ThemeToggle() {
+  const { resolved, toggle } = useTheme();
+  const next = resolved === "dark" ? "claro" : "oscuro";
+
+  return (
+    <button
+      type="button"
+      className="ic-icon-btn"
+      onClick={toggle}
+      aria-label={`Cambiar a tema ${next}`}
+      title={`Tema ${next}`}
+    >
+      {resolved === "dark" ? <Sun size={18} /> : <MoonStars size={18} />}
+    </button>
+  );
+}
 
 /**
  * Cabecera comun.
  *
- * El desplegable y el menu plegable se montan con react-bootstrap en lugar de
- * con los atributos `data-bs-toggle`: asi no dependen de que el JavaScript
- * global de Bootstrap se haya cargado ni de que haya inicializado los elementos
- * que React pinta despues.
+ * El desplegable y el menu plegable son de react-bootstrap en lugar de usar
+ * los atributos `data-bs-toggle`: asi no dependen del JavaScript global de
+ * Bootstrap. La pagina activa la marca el router (`NavLink`), no `document.URL`.
  */
 export default function Header() {
   const navigate = useNavigate();
-  const location = useLocation();
   const { user, isAdmin, status } = useSession();
   const logout = useLogout();
   const toast = useToast();
+  const [expanded, setExpanded] = useState(false);
 
   // El panel de administracion se ofrece segun el rol que envia el servidor.
-  // Antes bastaba con llamarse "admin" de nombre para ver el enlace.
   const items = isAdmin
-    ? [...BASE_ITEMS, { link: "admin", name: "Admin" }]
+    ? [...BASE_ITEMS, { to: "/admin", label: "Admin", icon: <ShieldLock />, admin: true }]
     : BASE_ITEMS;
 
-  // La version anterior leia `document.URL`, que no se entera de las
-  // navegaciones del router hasta que el navegador actualiza la barra.
-  const section = location.pathname.split("/")[1].toLowerCase();
+  const close = () => setExpanded(false);
 
   const handleLogout = async () => {
     try {
       await logout.mutateAsync();
+      close();
       navigate("/");
     } catch (error) {
-      toast.error("No se ha podido cerrar la sesion", error.message);
+      toast.error("No se ha podido cerrar la sesión", error.message);
     }
   };
 
   return (
-    <header>
-      <BusyOverlay show={logout.isPending} label="Cerrando sesion..." />
+    <header className="ic-header">
+      <BusyOverlay show={logout.isPending} label="Cerrando sesión…" />
 
-      <Navbar expand="lg" className="bg-body-tertiary">
-        <Container fluid>
-          <Navbar.Brand as={Link} to="/">
-            <img src={banner} alt="InfoChange logo" width="200" height="50" />
-          </Navbar.Brand>
+      <Navbar expand="lg" expanded={expanded} onToggle={setExpanded} className="p-0">
+        <div className="ic-container ic-header__inner flex-wrap">
+          <Link to="/" className="ic-brand" aria-label="InfoChange, ir al inicio" onClick={close}>
+            <BrandMark />
+          </Link>
 
-          <Navbar.Toggle aria-controls="navbarScroll" />
+          <div className="d-flex align-items-center gap-2 ms-auto d-lg-none">
+            <ThemeToggle />
+            <Navbar.Toggle aria-controls="ic-nav" aria-label="Abrir menú">
+              {expanded ? <X size={22} /> : <List size={22} />}
+            </Navbar.Toggle>
+          </div>
 
-          <Navbar.Collapse id="navbarScroll">
-            <Nav as="ul" className="me-auto my-2 my-lg-0 navbar-nav-scroll">
-              {items.map(({ link, name }) => {
-                const active = section === link.toLowerCase();
-
-                return (
-                  <Nav.Item as="li" key={link}>
-                    <Nav.Link
-                      as={Link}
-                      to={`/${link}`}
-                      className={"text-dark" + (active ? " active fw-bold" : "")}
-                      aria-current={active ? "page" : undefined}
-                      style={{ color: "#0d6efd" }} // Color primario de Bootstrap
+          <Navbar.Collapse id="ic-nav" className="flex-grow-1">
+            <nav aria-label="Principal" className="ms-lg-4">
+              <ul className="ic-nav">
+                {items.map((item) => (
+                  <li key={item.to}>
+                    <NavLink
+                      to={item.to}
+                      end={item.end}
+                      onClick={close}
+                      className="ic-nav__link"
                     >
-                      {name}
-                    </Nav.Link>
-                  </Nav.Item>
-                );
-              })}
-            </Nav>
+                      <span aria-hidden="true">{item.icon}</span>
+                      {item.label}
+                    </NavLink>
+                  </li>
+                ))}
+              </ul>
+            </nav>
 
-            {/*
-              Mientras se resuelve la sesion no se pinta ninguna de las dos
-              opciones: mirar solo `user === null` mostraba un parpadeo de
-              "Iniciar Sesion / Registrarse" en cada carga a quien ya tenia la
-              sesion abierta.
-            */}
-            {status === "loading" ? null : user === null ? (
-              <div className="d-flex justify-content-between">
-                <Link to="/login" className="btn btn-outline-primary me-2">
-                  Iniciar Sesión
-                </Link>
-                <Link to="/register" className="btn btn-primary">
-                  Registrarse
-                </Link>
-              </div>
-            ) : (
-              <div className="d-flex justify-content-between">
-                <Dropdown className="me-2">
+            <div className="ic-header__actions">
+              <span className="d-none d-lg-inline-flex">
+                <ThemeToggle />
+              </span>
+
+              {/*
+                Mientras se resuelve la sesion no se pinta ninguna de las dos
+                opciones, para no ensenar un "Entrar" que parpadea a quien ya
+                tiene la sesion abierta.
+              */}
+              {status === "loading" ? null : user === null ? (
+                <>
+                  <Link to="/login" className="btn btn-light" onClick={close}>
+                    Entrar
+                  </Link>
+                  <Link to="/register" className="btn btn-primary" onClick={close}>
+                    Crear cuenta
+                  </Link>
+                </>
+              ) : (
+                <Dropdown align="end">
                   <Dropdown.Toggle
                     id="header-user-menu"
-                    variant="outline-primary"
-                    className="d-flex align-items-center"
+                    variant="light"
+                    className="ic-user-toggle"
                   >
-                    <Person className="me-2 fs-4" /> {user.username}
+                    <PersonCircle size={18} aria-hidden="true" />
+                    <span>{user.username}</span>
                   </Dropdown.Toggle>
 
                   <Dropdown.Menu>
-                    <Dropdown.Item as={Link} to="/dashboard">
+                    <Dropdown.Item as={Link} to="/dashboard" onClick={close}>
+                      <Grid1x2 className="me-2" aria-hidden="true" />
                       Panel de control
+                    </Dropdown.Item>
+                    <Dropdown.Divider />
+                    <Dropdown.Item as="button" onClick={handleLogout} disabled={logout.isPending}>
+                      <BoxArrowRight className="me-2" aria-hidden="true" />
+                      Cerrar sesión
                     </Dropdown.Item>
                   </Dropdown.Menu>
                 </Dropdown>
-
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  onClick={handleLogout}
-                  disabled={logout.isPending}
-                >
-                  Cerrar Sesión
-                </button>
-              </div>
-            )}
+              )}
+            </div>
           </Navbar.Collapse>
-        </Container>
+        </div>
       </Navbar>
     </header>
   );

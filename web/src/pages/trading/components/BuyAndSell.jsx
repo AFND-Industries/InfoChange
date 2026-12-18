@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 
 import BusyOverlay from "../../../components/BusyOverlay";
+import Panel from "../../../components/ui/Panel";
+import Segmented from "../../../components/ui/Segmented";
 import { useSession } from "../../../hooks/useSession";
 import { useTrade } from "../../../hooks/useWallet";
 import { ApiError } from "../../../lib/api";
@@ -43,14 +45,15 @@ function normalizeAmount(text) {
  * avisa antes si el simbolo de la URL no existe.
  */
 function BuyAndSell() {
-    const navigate = useNavigate();
     const toast = useToast();
 
     const { pair, price, mode } = useTrading();
     const { status, balances } = useSession();
     const trade = useTrade();
 
-    // Pestana visible en movil; en pantallas medianas se ven los dos paneles.
+    // Un solo formulario con selector Comprar/Vender: antes habia dos paneles
+    // lado a lado en escritorio y pestanas en movil, con el mismo marcado dos
+    // veces.
     const [visibleSide, setVisibleSide] = useState("BUY");
     const [buy, setBuy] = useState(EMPTY_SIDE);
     const [sell, setSell] = useState(EMPTY_SIDE);
@@ -185,18 +188,26 @@ function BuyAndSell() {
         const quantity = normalizeAmount(state.paid);
         const amount = Number(quantity);
 
-        if (!(price > 0) || !(amount > 0)) {
+        if (!(price > 0)) {
             setAlert({
-                title: "Error",
-                body: "El monto de la transacción introducido no es válido",
+                title: "Sin precio de mercado",
+                body: "Todavía no tenemos el precio de este par. Espera unos segundos.",
+            });
+            return;
+        }
+
+        if (!(amount > 0)) {
+            setAlert({
+                title: "Cantidad no válida",
+                body: "Introduce una cantidad mayor que cero.",
             });
             return;
         }
 
         if (balanceOf(paidAssetOf(side)) < amount) {
             setAlert({
-                title: "Error",
-                body: `No tienes suficientes ${side === "BUY" ? quoteName : baseLabel}`,
+                title: "Saldo insuficiente",
+                body: `No tienes suficientes ${side === "BUY" ? quoteName : baseLabel}.`,
             });
             return;
         }
@@ -216,165 +227,133 @@ function BuyAndSell() {
         if (confirmation !== null) execute(confirmation.side, confirmation.quantity);
     };
 
-    const notLoggedButton = (
-        <button
-            className="btn w-100 mb-2"
-            style={{
-                backgroundColor: "#4F4F4F",
-                fontWeight: "bold",
-                cursor: "default",
-            }}
-        >
-            <span
-                style={{ color: "#ffbb00", cursor: "pointer" }}
-                onClick={() => navigate("/login")}
-            >
-                Inicia sesión
-            </span>
-            <span className="text-white"> o </span>
-            <span
-                style={{ color: "#ffbb00", cursor: "pointer" }}
-                onClick={() => navigate("/register")}
-            >
-                Regístrate ahora
-            </span>
-        </button>
-    );
-
-    const swapButton = (
-        <div className="col d-md-none d-flex justify-content-center align-items-center flex-md-row flex-column mb-3">
-            <ul className="nav nav-tabs nav-justified w-100" role="tablist">
-                <li className="nav-item" role="presentation">
-                    <button
-                        className={`nav-link ${visibleSide === "BUY"
-                            ? "active bg-primary text-white"
-                            : "text-dark"
-                            }`}
-                        type="button"
-                        role="tab"
-                        aria-selected={visibleSide === "BUY"}
-                        onClick={() => setVisibleSide("BUY")}
-                    >
-                        Comprar
-                    </button>
-                </li>
-                <li className="nav-item" role="presentation">
-                    <button
-                        className={`nav-link ${visibleSide === "SELL"
-                            ? "active bg-primary text-white"
-                            : "text-dark"
-                            }`}
-                        type="button"
-                        role="tab"
-                        aria-selected={visibleSide === "SELL"}
-                        onClick={() => setVisibleSide("SELL")}
-                    >
-                        Vender
-                    </button>
-                </li>
-            </ul>
-        </div>
-    );
-
     const buyEstimate = estimate("BUY");
     const sellEstimate = estimate("SELL");
     const loggedIn = status === "authenticated";
+    const isBuy = visibleSide === "BUY";
+
+    const fillMax = (side) => () => {
+        const available = balanceOf(paidAssetOf(side));
+        setSide(side, buildSide(side, "paid", available > 0 ? toAmountText(available) : ""));
+    };
+
+    const panelProps = isBuy
+        ? {
+            available: `${formatAsset(balanceOf(pair.quoteAsset), quoteDecimals)}${quoteSuffix}`,
+            onMax: fillMax("BUY"),
+            amount: {
+                id: "buyAmount",
+                label: mode === 0 ? "¿Cuánto quieres gastar?" : `Pagas (${pair.quoteAsset})`,
+                suffix: quoteSuffix.trim(),
+                value: buy.paid,
+                onChange: handleAmountChange("BUY", "paid"),
+            },
+            total: {
+                id: "buyTotal",
+                label: `Recibes (${pair.baseAsset}, sin comisión)`,
+                suffix: pair.baseAsset,
+                value: buy.received,
+                onChange: handleAmountChange("BUY", "received"),
+            },
+            range: {
+                id: "buyRange",
+                label: "Porcentaje del saldo a usar",
+                value: buy.range,
+                onChange: handleRangeChange("BUY"),
+            },
+            receives: `${formatAsset(buyEstimate.received)} ${baseLabel}`,
+            fee: `${formatAsset(buyEstimate.fee, quoteDecimals)}${quoteSuffix}`,
+            submitLabel: `Comprar ${baseLabel}`,
+            onSubmit: () => submit("BUY"),
+        }
+        : {
+            available: `${formatAsset(balanceOf(pair.baseAsset))} ${baseLabel}`,
+            onMax: fillMax("SELL"),
+            amount: {
+                id: "sellAmount",
+                label: mode === 0 ? `¿Cuánto ${baseLabel} quieres vender?` : `Vendes (${pair.baseAsset})`,
+                suffix: pair.baseAsset,
+                value: sell.paid,
+                onChange: handleAmountChange("SELL", "paid"),
+            },
+            total: {
+                id: "sellTotal",
+                label: `Recibes (${pair.quoteAsset}, sin comisión)`,
+                suffix: pair.quoteAsset,
+                value: sell.received,
+                onChange: handleAmountChange("SELL", "received"),
+            },
+            range: {
+                id: "sellRange",
+                label: "Porcentaje del saldo a vender",
+                value: sell.range,
+                onChange: handleRangeChange("SELL"),
+            },
+            receives: `${formatAsset(sellEstimate.received, quoteDecimals)}${quoteSuffix}`,
+            fee: `${formatAsset(sellEstimate.fee)} ${baseLabel}`,
+            submitLabel: `Vender ${baseLabel}`,
+            onSubmit: () => submit("SELL"),
+        };
 
     return (
-        <>
-            <BusyOverlay show={trade.isPending} />
+        <Panel title="Operar" bodyClassName="pt-3">
+            <BusyOverlay show={trade.isPending} label="Ejecutando la orden…" />
 
-            <TradePanel
-                mode={mode}
-                className="me-1"
-                hiddenOnMobile={visibleSide === "SELL"}
-                tabs={swapButton}
-                available={`${formatAsset(balanceOf(pair.quoteAsset), quoteDecimals)}${quoteSuffix}`}
-                amount={{
-                    id: "buyAmount",
-                    label: "Cantidad a comprar",
-                    suffix: quoteSuffix,
-                    value: buy.paid,
-                    onChange: handleAmountChange("BUY", "paid"),
-                }}
-                total={{
-                    id: "buyTotal",
-                    suffix: baseLabel,
-                    value: buy.received,
-                    onChange: handleAmountChange("BUY", "received"),
-                }}
-                range={{
-                    id: "buyRange",
-                    label: "Rango de compra",
-                    value: buy.range,
-                    onChange: handleRangeChange("BUY"),
-                }}
-                receives={
-                    mode === 0
-                        ? `Recibes: ${formatAsset(buyEstimate.received)} ${baseLabel}`
-                        : null
-                }
-                fee={`Comisión: ${formatAsset(buyEstimate.fee, quoteDecimals)}${quoteSuffix}`}
-                submitLabel={`Comprar ${baseLabel}`}
-                submitVariant="success"
-                onSubmit={() => submit("BUY")}
-                busy={trade.isPending}
-                loggedIn={loggedIn}
-                notLoggedButton={notLoggedButton}
+            <Segmented
+                label="Tipo de orden"
+                idPrefix="order"
+                stretch
+                options={[
+                    { value: "BUY", label: "Comprar", panelId: "order-form" },
+                    { value: "SELL", label: "Vender", panelId: "order-form" },
+                ]}
+                value={visibleSide}
+                onChange={setVisibleSide}
+                className="mb-3 ic-seg--order"
             />
 
-            <TradePanel
-                mode={mode}
-                className="ms-md-2"
-                hiddenOnMobile={visibleSide === "BUY"}
-                tabs={swapButton}
-                available={`${formatAsset(balanceOf(pair.baseAsset))} ${baseLabel}`}
-                amount={{
-                    id: "sellAmount",
-                    label: "Cantidad a vender",
-                    suffix: baseLabel,
-                    value: sell.paid,
-                    onChange: handleAmountChange("SELL", "paid"),
-                }}
-                total={{
-                    id: "sellTotal",
-                    suffix: quoteSuffix,
-                    value: sell.received,
-                    onChange: handleAmountChange("SELL", "received"),
-                }}
-                range={{
-                    id: "sellRange",
-                    label: "Rango de venta",
-                    value: sell.range,
-                    onChange: handleRangeChange("SELL"),
-                }}
-                receives={
-                    mode === 0
-                        ? `Recibes: ${formatAsset(sellEstimate.received, quoteDecimals)}$`
-                        : null
-                }
-                fee={`Comisión: ${formatAsset(sellEstimate.fee)} ${baseLabel}`}
-                submitLabel={`Vender ${baseLabel}`}
-                submitVariant="danger"
-                onSubmit={() => submit("SELL")}
-                busy={trade.isPending}
-                loggedIn={loggedIn}
-                notLoggedButton={notLoggedButton}
-            />
+            <div id="order-form" role="tabpanel" aria-labelledby={`order-tab-${visibleSide}`}>
+                {loggedIn ? (
+                    <TradePanel
+                        key={visibleSide}
+                        mode={mode}
+                        busy={trade.isPending}
+                        waitingPrice={!(price > 0)}
+                        {...panelProps}
+                    />
+                ) : (
+                    <div className="ic-login-cta">
+                        <p className="mb-3">
+                            Para operar necesitas una cuenta. Es gratis y empiezas con{" "}
+                            <strong>10.000 USDT</strong> ficticios.
+                        </p>
+                        <div className="d-grid gap-2">
+                            <Link to="/register" className="btn btn-primary">
+                                Crear cuenta
+                            </Link>
+                            <Link to="/login" className="btn btn-light" state={{ from: `/trading/${symbol}` }}>
+                                Ya tengo cuenta
+                            </Link>
+                        </div>
+                    </div>
+                )}
+            </div>
 
             <TradeConfirmationModal
                 show={confirmation !== null}
-                title="¡ATENCIÓN!"
+                title={confirmation?.side === "SELL" ? "Confirmar venta" : "Confirmar compra"}
                 body={
                     confirmation === null ? null : confirmation.side === "BUY" ? (
                         <>
-                            Estás a punto de comprar{" "}
-                            <b>{formatAsset(confirmation.received)} {baseLabel}</b>. ¿Estás seguro?
+                            Vas a comprar unos{" "}
+                            <b>{formatAsset(confirmation.received)} {baseLabel}</b> por{" "}
+                            <b>{formatAsset(confirmation.quantity, quoteDecimals)}{quoteSuffix}</b>.
                         </>
                     ) : (
                         <>
-                            Estás a punto de vender{" "}
-                            <b>{formatAsset(confirmation.quantity)} {baseLabel}</b>. ¿Estás seguro?
+                            Vas a vender <b>{formatAsset(confirmation.quantity)} {baseLabel}</b> y
+                            recibirás unos{" "}
+                            <b>{formatAsset(confirmation.received, quoteDecimals)}{quoteSuffix}</b>.
                         </>
                     )
                 }
@@ -388,7 +367,7 @@ function BuyAndSell() {
                 body={alert === null ? null : alert.body}
                 onHide={() => setAlert(null)}
             />
-        </>
+        </Panel>
     );
 }
 

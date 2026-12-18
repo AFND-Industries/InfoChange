@@ -9,14 +9,26 @@ import React, {
 import Toast from "react-bootstrap/Toast";
 import ToastContainer from "react-bootstrap/ToastContainer";
 
+import {
+  CheckCircleFill,
+  ExclamationCircleFill,
+  ExclamationTriangleFill,
+  InfoCircleFill,
+} from "../lib/icons";
+
 const ToastContext = createContext(null);
 
 const VARIANT_ICON = {
-  success: "bi-check-circle-fill",
-  danger: "bi-exclamation-triangle-fill",
-  warning: "bi-exclamation-circle-fill",
-  info: "bi-info-circle-fill",
+  success: { Icon: CheckCircleFill, color: "var(--ic-cyan-strong)" },
+  danger: { Icon: ExclamationTriangleFill, color: "var(--ic-down)" },
+  warning: { Icon: ExclamationCircleFill, color: "var(--ic-cyan-strong)" },
+  info: { Icon: InfoCircleFill, color: "var(--ic-cyan-strong)" },
 };
+
+function ToastIcon({ variant }) {
+  const { Icon, color } = VARIANT_ICON[variant] ?? VARIANT_ICON.info;
+  return <Icon className="me-2" style={{ color }} aria-hidden="true" />;
+}
 
 /**
  * Avisos de la aplicacion.
@@ -67,21 +79,18 @@ export function ToastProvider({ children }) {
         {toasts.map((toast) => (
           <Toast
             key={toast.id}
-            bg={toast.variant === "info" ? undefined : toast.variant}
+            className={`ic-toast ic-toast--${toast.variant}`}
             onClose={() => dismiss(toast.id)}
             show
             autohide={toast.autohide}
             delay={toast.delay}
           >
             <Toast.Header>
-              <i
-                className={`bi ${VARIANT_ICON[toast.variant]} me-2`}
-                aria-hidden="true"
-              />
+              <ToastIcon variant={toast.variant} />
               <strong className="me-auto">{toast.title}</strong>
             </Toast.Header>
             {toast.body ? (
-              <Toast.Body className={toast.variant === "info" ? "" : "text-white"}>
+              <Toast.Body>
                 {toast.body}
               </Toast.Body>
             ) : null}

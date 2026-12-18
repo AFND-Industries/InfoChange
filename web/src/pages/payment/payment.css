@@ -1,0 +1,38 @@
+.ic-pay-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.ic-pay-amount {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--ic-line);
+}
+
+.ic-pay-amount .ic-eyebrow {
+  margin-bottom: 0.2rem;
+}
+
+.ic-pay-amount .ic-numeric {
+  font-size: 1.6rem;
+  font-weight: 500;
+  line-height: 1.1;
+  color: var(--ic-cyan-strong);
+}
+
+.ic-receipt {
+  padding: 0.4rem 1.1rem;
+  border: 1px dashed var(--ic-line-strong);
+  border-radius: var(--ic-radius);
+}
+
+.ic-pay-done {
+  font-size: 3.5rem;
+  color: var(--ic-cyan);
+}

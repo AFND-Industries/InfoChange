@@ -1,0 +1,213 @@
+.ic-trade-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 1.25rem;
+  margin-bottom: 1.75rem;
+  border-bottom: var(--ic-hairline);
+}
+
+.ic-trade-head .ic-eyebrow {
+  color: var(--ic-cyan-strong);
+}
+
+.ic-trade-head__title {
+  font-size: clamp(1.9rem, 4.4vw, 3rem);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  margin: 0;
+}
+
+.ic-trade-head__price {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  padding: 0.55rem 0.9rem;
+}
+
+.ic-trade-head__price .ic-eyebrow {
+  color: var(--ic-ink-soft);
+  margin-bottom: 0.25rem;
+}
+
+.ic-trade-head__price > .ic-numeric {
+  font-size: 1.75rem;
+  font-weight: 500;
+  line-height: 1.05;
+}
+
+.ic-trade-head__price small {
+  font-size: 0.5em;
+  color: var(--ic-ink-soft);
+}
+
+.ic-chart-frame {
+  height: clamp(380px, 62vh, 620px);
+  background: var(--ic-surface);
+  border: 1px solid var(--ic-line-strong);
+  border-radius: var(--ic-radius-lg);
+  overflow: hidden;
+}
+
+.ic-chart-frame .tradingview-widget-container,
+.ic-chart-frame .tradingview-widget-container > div,
+.ic-chart-frame iframe {
+  height: 100% !important;
+  width: 100% !important;
+}
+
+.tradingview-widget-copyright {
+  display: none;
+}
+
+.ic-chart-state {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: 1.5rem;
+}
+
+.ic-order-summary {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0 0 1rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px dashed var(--ic-line-strong);
+  border-radius: var(--ic-radius);
+  font-size: 0.92rem;
+}
+
+.ic-order-summary > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.ic-order-summary dt {
+  font-weight: 400;
+  color: var(--ic-ink-soft);
+}
+
+.ic-order-summary dd {
+  margin: 0;
+  text-align: right;
+}
+
+.ic-login-cta {
+  padding: 1rem;
+  border: 1px dashed var(--ic-line-strong);
+  border-radius: var(--ic-radius);
+}
+
+.ic-market-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 0.5rem 0.5rem;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.ic-market-item {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  padding: 0.5rem 0.6rem;
+  border: 0;
+  border-left: 2px solid transparent;
+  border-radius: var(--ic-radius-sm);
+  background: transparent;
+  color: var(--ic-ink);
+  text-align: left;
+}
+
+.ic-market-item:hover {
+  background: var(--ic-paper-2);
+}
+
+.ic-market-item.is-active {
+  background: var(--ic-cyan-soft);
+  border-left-color: var(--ic-cyan);
+}
+
+.ic-market-item.is-active .ic-numeric {
+  color: var(--ic-cyan-strong);
+}
+
+.ic-market-item__name {
+  font-weight: 500;
+}
+
+.ic-market-item__name mark {
+  padding: 0;
+  background: transparent;
+  color: var(--ic-cyan-strong);
+}
+
+.ic-market-item__name small {
+  color: var(--ic-muted);
+  font-weight: 400;
+}
+
+/* ---------- Cinta de cotizaciones ---------- */
+
+.ic-ticker {
+  margin-top: -32px;
+  margin-bottom: 2rem;
+  background: var(--ic-overlay);
+  border-bottom: var(--ic-hairline);
+  overflow: hidden;
+  font-family: var(--ic-mono);
+  font-size: 0.8rem;
+}
+
+.ic-ticker__track {
+  display: flex;
+  width: max-content;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  animation: ic-ticker 45s linear infinite;
+}
+
+.ic-ticker:hover .ic-ticker__track,
+.ic-ticker:focus-within .ic-ticker__track {
+  animation-play-state: paused;
+}
+
+.ic-ticker a {
+  display: inline-flex;
+  gap: 0.6rem;
+  padding: 0.55rem 1.25rem;
+  color: var(--ic-ink-soft);
+  text-decoration: none;
+  border-right: var(--ic-hairline);
+}
+
+.ic-ticker a:hover {
+  color: var(--ic-ink);
+  background: var(--ic-cyan-soft);
+}
+
+.ic-ticker strong {
+  font-weight: 500;
+  color: var(--ic-cyan-strong);
+}
+
+@keyframes ic-ticker {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ic-ticker {
+    overflow-x: auto;
+  }
+
+  .ic-ticker__track {
+    animation: none;
+  }
+}

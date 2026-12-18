@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { OverlayTrigger, Tooltip } from "react-bootstrap";
-import { InfoCircle } from "react-bootstrap-icons";
+
+import { ArrowLeft, ArrowRight } from "../../../lib/icons";
 
 const INCOMPLETE =
   "Debe rellenar todos los campos del formulario para continuar con el pago";
@@ -9,21 +9,23 @@ const INCOMPLETE =
  * Formularios del medio de pago. Lo que recogen viaja al servidor como union
  * discriminada:
  *
- *   { type: "CARD",   holder, number, expiry: "MM/AA", cvv }
+ *   { type: "CARD",   holder, number, expiry: "MM/AA" }
  *   { type: "IBAN",   holder, iban }
  *   { type: "PAYPAL", email }
  *
- * El servidor valida lo mismo y solo guarda una referencia enmascarada, asi que
- * ni el numero completo, ni el CVV, ni ninguna contrasena llegan a la base de
- * datos. Aqui se valida antes de enviar para dar respuesta inmediata.
+ * El servidor valida lo mismo y solo guarda una referencia enmascarada.
+ *
+ * Ya no se pide el CVV, y los campos no usan `autocomplete="cc-*"`: con esas
+ * pistas el navegador ofrecia rellenar las tarjetas reales guardadas, y este
+ * es un simulador que no tiene por que recibirlas nunca.
  */
 function SimulatorNotice() {
   return (
-    <p className="form-text">
-      InfoPay es un simulador con fines educativos: no se realiza ningún cobro
-      real. Los datos introducidos no se almacenan; del medio de pago solo se
-      conserva una referencia enmascarada, como los cuatro últimos dígitos.
-    </p>
+    <div className="alert alert-warning small" role="note">
+      <strong>No uses datos reales.</strong> InfoPay es un simulador: no cobra nada y
+      solo conserva una referencia enmascarada (por ejemplo, los cuatro últimos
+      dígitos).
+    </div>
   );
 }
 
@@ -31,36 +33,27 @@ function FormShell({ title, error, onSubmit, onBack, children }) {
   return (
     <form
       noValidate
+      autoComplete="off"
       onSubmit={(event) => {
         event.preventDefault();
         onSubmit();
       }}
     >
-      <h3 className="fs-6">{title}</h3>
-      <div className="container">
-        {children}
-        <SimulatorNotice />
-        {error ? (
-          <div className="alert alert-danger" role="alert">
-            <p className="mb-0">{error}</p>
-          </div>
-        ) : null}
-        <div className="row">
-          <div className="col mb-3">
-            <button
-              type="button"
-              className="btn btn-outline-secondary w-100"
-              onClick={onBack}
-            >
-              Volver
-            </button>
-          </div>
-          <div className="col">
-            <button type="submit" className="btn btn-primary w-100">
-              Siguiente
-            </button>
-          </div>
+      <h2 className="h4 fw-bold mb-3">{title}</h2>
+      <SimulatorNotice />
+      {children}
+      {error ? (
+        <div className="alert alert-danger" role="alert">
+          {error}
         </div>
+      ) : null}
+      <div className="d-flex justify-content-between gap-2 mt-4">
+        <button type="button" className="btn btn-light" onClick={onBack}>
+          <ArrowLeft aria-hidden="true" /> Atrás
+        </button>
+        <button type="submit" className="btn btn-primary">
+          Revisar <ArrowRight aria-hidden="true" />
+        </button>
       </div>
     </form>
   );
@@ -82,23 +75,18 @@ export function CardForm({ method, onSubmit, onBack }) {
   const [holder, setHolder] = useState(method.holder ?? "");
   const [number, setNumber] = useState(method.number ?? "");
   const [expiry, setExpiry] = useState(toMonthInput(method.expiry));
-  const [cvv, setCvv] = useState(method.cvv ?? "");
   const [error, setError] = useState("");
 
   const submit = () => {
     // El servidor tolera espacios y guiones, asi que se limpian antes de validar.
     const digits = number.replace(/[\s-]/g, "");
 
-    if (!holder.trim() || !digits || !expiry || !cvv.trim()) {
+    if (!holder.trim() || !digits || !expiry) {
       setError(INCOMPLETE);
       return;
     }
     if (!/^\d{13,19}$/.test(digits)) {
       setError("El número de tarjeta debe tener entre 13 y 19 dígitos.");
-      return;
-    }
-    if (!/^\d{3,4}$/.test(cvv.trim())) {
-      setError("El código de seguridad debe tener 3 o 4 dígitos.");
       return;
     }
     if (expiry < new Date().toISOString().slice(0, 7)) {
@@ -112,13 +100,12 @@ export function CardForm({ method, onSubmit, onBack }) {
       holder: holder.trim(),
       number: digits,
       expiry: toApiExpiry(expiry),
-      cvv: cvv.trim(),
     });
   };
 
   return (
     <FormShell
-      title="Introduzca los datos de la tarjeta"
+      title="Datos de la tarjeta"
       error={error}
       onSubmit={submit}
       onBack={onBack}
@@ -130,7 +117,7 @@ export function CardForm({ method, onSubmit, onBack }) {
         <input
           id="holderInput"
           type="text"
-          autoComplete="cc-name"
+          autoComplete="off"
           value={holder}
           onChange={(event) => setHolder(event.target.value)}
           className="form-control"
@@ -144,62 +131,26 @@ export function CardForm({ method, onSubmit, onBack }) {
           id="cardInput"
           type="text"
           inputMode="numeric"
-          autoComplete="cc-number"
-          maxLength={19}
+          autoComplete="off"
+          maxLength={23}
+          placeholder="4111 1111 1111 1111"
           value={number}
           onChange={(event) => setNumber(event.target.value)}
           className="form-control"
         />
       </div>
-      <div className="row g-3">
-        <div className="col-md-6 col-12">
-          <label htmlFor="dateInput" className="form-label">
-            Fecha de expiración
-          </label>
-          <input
-            id="dateInput"
-            type="month"
-            autoComplete="cc-exp"
-            value={expiry}
-            onChange={(event) => setExpiry(event.target.value)}
-            className="form-control"
-          />
-        </div>
-        <div className="col-md-6 col-12">
-          <div className="mb-3">
-            <label htmlFor="cvvInput" className="form-label">
-              Código de Seguridad{" "}
-              <OverlayTrigger
-                placement="bottom"
-                overlay={
-                  <Tooltip>
-                    El código de seguridad es un código de 3 dígitos que se
-                    encuentra en el reverso de la tarjeta de crédito
-                  </Tooltip>
-                }
-              >
-                <span
-                  className="d-inline-block"
-                  tabIndex={0}
-                  role="button"
-                  aria-label="Qué es el código de seguridad"
-                >
-                  <InfoCircle />
-                </span>
-              </OverlayTrigger>
-            </label>
-            <input
-              id="cvvInput"
-              type="text"
-              inputMode="numeric"
-              autoComplete="cc-csc"
-              maxLength={4}
-              value={cvv}
-              onChange={(event) => setCvv(event.target.value)}
-              className="form-control"
-            />
-          </div>
-        </div>
+      <div className="mb-3" style={{ maxWidth: "16rem" }}>
+        <label htmlFor="dateInput" className="form-label">
+          Caducidad
+        </label>
+        <input
+          id="dateInput"
+          type="month"
+          autoComplete="off"
+          value={expiry}
+          onChange={(event) => setExpiry(event.target.value)}
+          className="form-control"
+        />
       </div>
     </FormShell>
   );
@@ -228,7 +179,7 @@ export function IbanForm({ method, onSubmit, onBack }) {
 
   return (
     <FormShell
-      title="Introduzca los datos de su cuenta bancaria"
+      title="Cuenta bancaria"
       error={error}
       onSubmit={submit}
       onBack={onBack}
@@ -240,7 +191,7 @@ export function IbanForm({ method, onSubmit, onBack }) {
         <input
           id="ownerInput"
           type="text"
-          autoComplete="name"
+          autoComplete="off"
           value={holder}
           onChange={(event) => setHolder(event.target.value)}
           className="form-control"
@@ -253,6 +204,8 @@ export function IbanForm({ method, onSubmit, onBack }) {
         <input
           id="ibanInput"
           type="text"
+          autoComplete="off"
+          placeholder="ES91 2100 0418 4502 0005 1332"
           value={iban}
           onChange={(event) => setIban(event.target.value)}
           className="form-control"
@@ -284,19 +237,19 @@ export function PaypalForm({ method, onSubmit, onBack }) {
 
   return (
     <FormShell
-      title="Introduzca los datos de su cuenta de Paypal"
+      title="Cuenta de PayPal"
       error={error}
       onSubmit={submit}
       onBack={onBack}
     >
-      <div className="mb-3 py-1">
+      <div className="mb-3">
         <label htmlFor="emailInput" className="form-label">
-          Correo Electrónico
+          Correo de PayPal
         </label>
         <input
           id="emailInput"
           type="email"
-          autoComplete="email"
+          autoComplete="off"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           className="form-control"

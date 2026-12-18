@@ -4,6 +4,8 @@ import Form from "react-bootstrap/Form";
 import Row from "react-bootstrap/Row";
 import { Formik } from "formik";
 
+import { ArrowRight } from "../../../lib/icons";
+
 import FormErrorAlert from "./FormErrorAlert";
 import { personalSchema } from "./schemas";
 
@@ -24,8 +26,8 @@ export default function PersonalDataStep({ initialValues, onSubmit }) {
       validateOnBlur={false}
     >
       {({ handleSubmit, handleChange, values, errors, submitCount }) => (
-        <Form className="mx-5 my-5" noValidate onSubmit={handleSubmit}>
-          <h1 className="fs-3 fw-bold">Informacion Personal</h1>
+        <Form noValidate onSubmit={handleSubmit}>
+          <h2 className="h4 fw-bold mb-3">Información personal</h2>
           <Row className="mb-3">
             <Form.Group as={Col} md="4" controlId="validationname">
               <Form.Label>Nombre</Form.Label>
@@ -78,13 +80,13 @@ export default function PersonalDataStep({ initialValues, onSubmit }) {
               </Form.Control.Feedback>
             </Form.Group>
           </Row>
-          <Row className="mb-5">
+          <Row className="mb-4">
             <Form.Group as={Col} md="12">
               <fieldset>
-                <legend style={{ fontSize: "1.1rem" }}>Sexo:</legend>
+                <legend className="form-label">Sexo</legend>
                 <div
                   key="inline-radio"
-                  className="d-flex justify-content-between"
+                  className="d-flex flex-wrap gap-2"
                 >
                   {GENDERS.map((gender) => (
                     <Form.Check
@@ -118,8 +120,10 @@ export default function PersonalDataStep({ initialValues, onSubmit }) {
 
           <FormErrorAlert submitCount={submitCount} errors={errors} />
 
-          <div className="d-flex justify-content-center">
-            <Button type="submit">Siguiente Paso</Button>
+          <div className="d-flex justify-content-end mt-4">
+            <Button type="submit">
+              Siguiente <ArrowRight aria-hidden="true" />
+            </Button>
           </div>
         </Form>
       )}

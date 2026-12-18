@@ -1,12 +1,15 @@
 import { useState } from "react";
-import { DashCircle, PlusCircle } from "react-bootstrap-icons";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
+import AssetLogo from "../../../components/ui/AssetLogo";
+import EmptyState from "../../../components/ui/EmptyState";
+import Panel from "../../../components/ui/Panel";
+import StatTile from "../../../components/ui/StatTile";
 import { usePriceLookup, useTokenLookup } from "../../../hooks/useMarket";
 import { useSession } from "../../../hooks/useSession";
 import { formatAsset, formatUsd, totalBalanceUsd } from "../../../lib/format";
+import { ArrowDownLeft, ArrowUpRight, GraphUpArrow } from "../../../lib/icons";
 
-const PLACEHOLDER_LOGO = "/favicon.ico";
 const MAX_DEPOSIT = 1000000;
 
 export default function Wallet() {
@@ -26,6 +29,15 @@ export default function Wallet() {
     balances.find((balance) => balance.asset === "USDT")?.quantity ?? "0",
   );
 
+  const positions = balances
+    .map((balance) => ({
+      ...balance,
+      token: tokenOf(balance.asset),
+      valueUsd: Number(balance.quantity) * priceOf(balance.asset),
+    }))
+    .filter((position) => Number(position.quantity) > 0)
+    .sort((a, b) => b.valueUsd - a.valueUsd);
+
   /** Lleva al formulario de pago con la cantidad ya introducida. */
   const goToPayment = (action) => {
     const value = Number(amount);
@@ -33,23 +45,19 @@ export default function Wallet() {
     if (!Number.isFinite(value) || value <= 0) {
       setError(
         action === "in"
-          ? "El saldo a añadir debe ser mayor que 0"
-          : "El saldo a retirar debe ser mayor que 0",
+          ? "Indica cuánto quieres añadir (mayor que 0)."
+          : "Indica cuánto quieres retirar (mayor que 0).",
       );
       return;
     }
 
     if (action === "in" && value >= MAX_DEPOSIT) {
-      setError(
-        "No puedes añadir tanto dinero. Prueba una cantidad menor a 1 millón de dólares",
-      );
-      setAmount("");
+      setError("Como máximo puedes añadir menos de 1 millón de dólares de una vez.");
       return;
     }
 
     if (action === "out" && value > usdtBalance) {
-      setError("No tienes suficiente saldo en la cuenta");
-      setAmount("");
+      setError(`Solo tienes ${formatUsd(usdtBalance)} disponibles para retirar.`);
       return;
     }
 
@@ -62,126 +70,130 @@ export default function Wallet() {
   };
 
   return (
-    <>
-      <div className="container d-flex flex-column align-items-center py-3">
-        <div className="d-md-flex d-block align-items-center mb-3">
-          <div className="d-flex flex-column me-md-5">
-            <span className="text-secondary mb-0 h4">Balance de la cuenta:</span>
-            <div className="d-flex align-items-end">
-              <div className="mb-0 h1">{formatAsset(totalBtc)}</div>
-              <div className="ms-1 mb-1 h5"> BTC</div>
-            </div>
-          </div>
-          <div className="d-flex flex-column">
-            <div className="text-secondary mb-0 h4">Valor estimado:</div>
-            <div className="mb-0 h1">{formatUsd(totalUsd)}</div>
-          </div>
+    <div className="d-grid gap-4">
+      <div className="row g-3">
+        <div className="col-md-4">
+          <StatTile label="Valor estimado" value={formatUsd(totalUsd)} accent="var(--ic-cyan)" />
         </div>
-        <div className="row g-2">
-          <div className="col-12">
-            <label htmlFor="dollarInput">Cantidad de dinero:</label>
-            <div className="input-group">
-              <input
-                type="number"
-                id="dollarInput"
-                className="form-control"
-                value={amount}
-                onChange={(event) => setAmount(event.target.value)}
-                // Antes se registraba un `window.onkeydown` global, que seguia
-                // activo con la pestana de la cartera cerrada.
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") goToPayment("in");
-                }}
-              />
-              <span className="input-group-text">$</span>
-            </div>
-          </div>
-          <div className="col-sm-6">
-            <button
-              type="button"
-              className="btn btn-outline-danger d-flex align-items-center w-100"
-              onClick={() => goToPayment("out")}
-            >
-              <DashCircle className="me-2" /> Retirar saldo
-            </button>
-          </div>
-          <div className="col-sm-6">
-            <button
-              type="button"
-              className="btn btn-success d-flex align-items-center w-100"
-              onClick={() => goToPayment("in")}
-            >
-              <PlusCircle className="me-2" /> Añadir saldo
-            </button>
-          </div>
-        </div>
-        {error ? (
-          <div className="alert alert-danger mt-3 mb-0 w-100 text-center">
-            {error}
-          </div>
-        ) : undefined}
-      </div>
-      <hr className="mx-4 my-2" />
-      <div className="mx-4">
-        <h2 className="fs-4 text-center text-body-secondary mb-3">Tu cartera</h2>
-        {balances.length === 0 ? (
-          <h3 className="fs-5 text-center text-body-secondary mb-3">
-            No tienes monedas
-          </h3>
-        ) : (
-          <div className="row g-3 mb-3">
-            {balances.map((balance) => (
-              <div key={balance.asset} className="col-lg-4 col-md-6 col">
-                <WalletAsset
-                  balance={balance}
-                  token={tokenOf(balance.asset)}
-                  valueUsd={Number(balance.quantity) * priceOf(balance.asset)}
-                />
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-    </>
-  );
-}
-
-/** Ficha de una posicion: nombre y logo del catalogo, contravalor en dolares. */
-function WalletAsset({ balance, token, valueUsd }) {
-  const [logoLoaded, setLogoLoaded] = useState(false);
-  const [logoFailed, setLogoFailed] = useState(false);
-
-  const name = token?.name ?? balance.asset;
-  const logo = logoFailed || !token?.logo ? PLACEHOLDER_LOGO : token.logo;
-
-  return (
-    <div className="card h-100">
-      <div className="card-body">
-        {!logoLoaded && (
-          <img
-            src={PLACEHOLDER_LOGO}
-            alt="Loading coin..."
-            width={"32px"}
-            height={"32px"}
+        <div className="col-md-4">
+          <StatTile
+            label="Equivalente en BTC"
+            value={`${formatAsset(totalBtc, 6)} BTC`}
+            accent="var(--ic-cyan)"
           />
-        )}
-        <img
-          src={logo}
-          className="card-img-top placeholder-glow"
-          style={{
-            width: "32px",
-            height: "32px",
-            display: logoLoaded ? "block" : "none",
-          }}
-          onLoad={() => setLogoLoaded(true)}
-          onError={() => setLogoFailed(true)}
-          alt={name}
-        />
-        <p className="card-text">{name}</p>
-        <h3 className="fs-5 card-title mt-0 mb-1">
-          {formatAsset(balance.quantity)} {balance.asset}
-        </h3>
-        <h4 className="fs-6 text-secondary">~{formatUsd(valueUsd)}</h4>
+        </div>
+        <div className="col-md-4">
+          <StatTile
+            label="USDT disponible"
+            value={formatUsd(usdtBalance)}
+            hint="Para operar, enviar o retirar"
+            accent="var(--ic-cyan)"
+          />
+        </div>
+      </div>
+
+      <div className="row g-4">
+        <div className="col-lg-4 order-lg-2">
+          <Panel title="Mover fondos">
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                goToPayment("in");
+              }}
+              noValidate
+            >
+              <label htmlFor="dollarInput" className="form-label">
+                Importe
+              </label>
+              <div className="input-group input-group-lg mb-3">
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  step="any"
+                  id="dollarInput"
+                  className="form-control ic-numeric"
+                  placeholder="0,00"
+                  value={amount}
+                  aria-invalid={error ? "true" : undefined}
+                  aria-describedby={error ? "wallet-error" : undefined}
+                  onChange={(event) => {
+                    setAmount(event.target.value);
+                    setError(undefined);
+                  }}
+                />
+                <span className="input-group-text">USD</span>
+              </div>
+
+              <div className="d-grid gap-2">
+                <button type="submit" className="btn btn-primary">
+                  <ArrowDownLeft aria-hidden="true" /> Añadir saldo
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-light"
+                  onClick={() => goToPayment("out")}
+                >
+                  <ArrowUpRight aria-hidden="true" /> Retirar a mi banco
+                </button>
+              </div>
+
+              {error ? (
+                <div id="wallet-error" className="alert alert-danger mt-3 mb-0" role="alert">
+                  {error}
+                </div>
+              ) : null}
+            </form>
+          </Panel>
+        </div>
+
+        <div className="col-lg-8 order-lg-1">
+          <Panel
+            title="Tus activos"
+            flush
+            actions={
+              <Link to="/trading" className="btn btn-sm btn-light">
+                <GraphUpArrow aria-hidden="true" /> Operar
+              </Link>
+            }
+          >
+            {positions.length === 0 ? (
+              <div className="p-4">
+                <EmptyState icon="🪙" title="Todavía no tienes monedas">
+                  Añade saldo o ve a Trading para hacer tu primera compra.
+                </EmptyState>
+              </div>
+            ) : (
+              <ul className="ic-rows px-3 px-md-4">
+                {positions.map((position) => {
+                  const share = totalUsd > 0 ? (position.valueUsd / totalUsd) * 100 : 0;
+                  return (
+                    <li className="ic-row" key={position.asset}>
+                      <AssetLogo token={position.token} asset={position.asset} size={38} />
+                      <div className="ic-row__main">
+                        <p className="ic-row__title">{position.token?.name ?? position.asset}</p>
+                        <p className="ic-row__meta ic-numeric">
+                          {formatAsset(position.quantity)} {position.asset}
+                        </p>
+                        <div
+                          className="ic-share"
+                          role="img"
+                          aria-label={`${share.toFixed(1)} % de la cartera`}
+                        >
+                          <span style={{ width: `${Math.max(share, 1)}%` }} />
+                        </div>
+                      </div>
+                      <div className="ic-row__end">
+                        <p className="ic-row__title ic-numeric">{formatUsd(position.valueUsd)}</p>
+                        <p className="ic-row__meta ic-numeric">{share.toFixed(1)} %</p>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Panel>
+        </div>
       </div>
     </div>
   );

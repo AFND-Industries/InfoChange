@@ -1,45 +1,42 @@
 import Avatar from "../../../../../components/Avatar";
+import { ArrowRight } from "../../../../../lib/icons";
 import { formatDateTime, formatUsd } from "../../../../../lib/format";
 
-function UserSummary({ person }) {
-  return (
-    <div className="d-flex align-items-center me-3">
-      <Avatar username={person.username} size={50} className="me-2" />
-      <div className="d-flex flex-column">
-        <span>{person.username ?? `#${person.id}`}</span>
-        <span className="text-secondary" style={{ fontSize: "0.9em" }}>
-          {person.firstName} {person.lastName}
-        </span>
-      </div>
-    </div>
-  );
-}
+const label = (person) => (person?.username ? `@${person.username}` : `#${person?.id ?? "?"}`);
 
+/**
+ * Una transferencia entre dos usuarios. Con `outgoing` indefinido (panel de
+ * administracion) el importe se pinta neutro, sin signo.
+ */
 export default function BizumItem({ transfer, sender, recipient, outgoing }) {
+  const tone =
+    outgoing === undefined ? "" : outgoing ? "ic-change-negative" : "ic-change-positive";
+  const sign = outgoing === undefined ? "" : outgoing ? "−" : "+";
+
   return (
-    <li className="list-group-item px-0">
-      <div className="row align-items-center">
-        <div className="col-lg-5 d-flex align-items-center mb-3 mb-lg-0 justify-content-lg-between">
-          <UserSummary person={sender} />
-          <i className="bi bi-arrow-right" style={{ fontSize: "1.5em" }}></i>
-        </div>
-        <div className="col-lg-4 d-flex align-items-center mb-3 mb-lg-0">
-          <UserSummary person={recipient} />
-        </div>
-        <div className="col-lg-3 d-flex flex-column align-items-center align-items-lg-end">
-          <span className="fw-bold">
-            <span className={outgoing ? "text-danger" : "text-success"}>
-              {outgoing ? "-" : "+"}
-              {formatUsd(transfer.amount)}
-            </span>
-          </span>
-          <span
-            className="text-secondary text-end"
-            style={{ fontSize: "0.9em" }}
-          >
-            {formatDateTime(transfer.createdAt)}
-          </span>
-        </div>
+    <li className="ic-row">
+      <span className="ic-pair-logos" aria-hidden="true">
+        <Avatar username={sender?.username} name={sender?.firstName} size={32} />
+        <Avatar username={recipient?.username} name={recipient?.firstName} size={32} />
+      </span>
+      <div className="ic-row__main">
+        <p className="ic-row__title">
+          {label(sender)} <ArrowRight aria-label="a" /> {label(recipient)}
+        </p>
+        <p className="ic-row__meta">
+          {outgoing === undefined
+            ? "Transferencia entre usuarios"
+            : outgoing
+              ? `Enviado a ${recipient?.firstName ?? label(recipient)}`
+              : `Recibido de ${sender?.firstName ?? label(sender)}`}
+        </p>
+      </div>
+      <div className="ic-row__end">
+        <p className={`ic-row__title ic-numeric ${tone}`}>
+          {sign}
+          {formatUsd(transfer.amount)}
+        </p>
+        <p className="ic-row__meta">{formatDateTime(transfer.createdAt)}</p>
       </div>
     </li>
   );

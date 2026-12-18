@@ -5,6 +5,8 @@ import InputGroup from "react-bootstrap/InputGroup";
 import Row from "react-bootstrap/Row";
 import { Formik } from "formik";
 
+import { ArrowLeft, ArrowRight } from "../../../lib/icons";
+
 import { COUNTRIES, dialCodeFor } from "./countries";
 import FormErrorAlert from "./FormErrorAlert";
 import { billingSchema } from "./schemas";
@@ -26,8 +28,8 @@ export default function BillingDataStep({ initialValues, onSubmit, onBack }) {
         submitCount,
         isSubmitting,
       }) => (
-        <Form className="mx-5 my-5" noValidate onSubmit={handleSubmit}>
-          <h1 className="fs-3 fw-bold">Datos de facturacion</h1>
+        <Form noValidate onSubmit={handleSubmit}>
+          <h2 className="h4 fw-bold mb-3">Datos de facturación</h2>
           <Row className="mb-3">
             <Form.Group as={Col} md="12" controlId="validationAddress">
               <Form.Label>Direccion</Form.Label>
@@ -139,9 +141,9 @@ export default function BillingDataStep({ initialValues, onSubmit, onBack }) {
                 aria-describedby={errors.documentId ? "IDError" : "IDInfo"}
                 aria-required="true"
               />
-              <small className="ml-2 text-muted" id="IDInfo">
-                Por temas de seguridad, mas adelante te pediremos que verifiques
-                tu identidad.
+              <small className="form-text d-block mt-1" id="IDInfo">
+                Es un simulador: no se verifica ni se comparte con nadie. Puedes
+                usar un documento inventado.
               </small>
               <Form.Control.Feedback type="invalid" id="IDError">
                 {errors.documentId}
@@ -176,17 +178,12 @@ export default function BillingDataStep({ initialValues, onSubmit, onBack }) {
 
           <FormErrorAlert submitCount={submitCount} errors={errors} />
 
-          <div className="d-flex justify-content-center">
-            <Button
-              type="button"
-              className="mx-1"
-              onClick={onBack}
-              variant="outline-primary"
-            >
-              Paso Anterior
+          <div className="d-flex justify-content-between gap-2 mt-4">
+            <Button type="button" onClick={onBack} variant="light">
+              <ArrowLeft aria-hidden="true" /> Anterior
             </Button>
-            <Button type="submit" variant="success" disabled={isSubmitting}>
-              Enviar
+            <Button type="submit" disabled={isSubmitting}>
+              Crear cuenta <ArrowRight aria-hidden="true" />
             </Button>
           </div>
         </Form>

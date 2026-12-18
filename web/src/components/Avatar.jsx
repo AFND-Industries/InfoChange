@@ -1,38 +1,33 @@
-import { useState } from "react";
-
 /**
- * Foto de perfil de un usuario.
+ * Avatar de un usuario: sus iniciales en un circulo.
  *
- * Se sigue usando el avatar publico de GitHub, que es lo que hacia la version
- * original, pero con dos cambios: la imagen de respaldo es local en vez de una
- * URL a un banco de imagenes externo copiada y pegada en cinco ficheros (si ese
- * dominio dejaba de responder, el hueco se quedaba vacio o girando para
- * siempre), y el componente esta en un solo sitio.
- *
- * Ojo: pedir la imagen a github.com revela el nombre de usuario a un tercero.
- * Se mantiene por fidelidad al diseno original; para quitarlo bastaria con usar
- * siempre `FALLBACK`.
+ * Antes se pedia `https://github.com/<usuario>.png`. Eso enviaba a GitHub el
+ * nombre de cada usuario que aparecia en pantalla (historial, Bizum, admin) y,
+ * peor, quien se registrase con el nombre de una cuenta real de GitHub
+ * aparecia con la foto de esa persona: util para hacerse pasar por otro en una
+ * transferencia. Ahora se generan las iniciales aqui, sin pedir nada fuera.
  */
-const FALLBACK = "/usuario-anonimo.png";
+function initialsOf(name, username) {
+  const source = (name ?? "").trim() || (username ?? "").trim();
+  if (!source) return "?";
+  const words = source.split(/[\s._-]+/).filter(Boolean);
+  const letters = words.length > 1 ? words[0][0] + words[1][0] : source.slice(0, 2);
+  return letters.toUpperCase();
+}
 
-export default function Avatar({ username, size = 48, className = "", rounded = true }) {
-  const [failed, setFailed] = useState(false);
-
-  const source = failed || !username ? FALLBACK : `https://github.com/${username}.png`;
-
+export default function Avatar({ username, name, size = 48, className = "" }) {
   return (
-    <img
-      src={source}
-      alt={username ? `Foto de perfil de ${username}` : "Foto de perfil"}
-      width={size}
-      height={size}
-      loading="lazy"
-      className={`${rounded ? "rounded-circle" : ""} ${className}`.trim()}
-      style={{ width: size, height: size, objectFit: "cover" }}
-      // El guardia evita el bucle infinito si tampoco cargase la imagen local.
-      onError={() => {
-        if (!failed) setFailed(true);
+    <span
+      role="img"
+      aria-label={username ? `Avatar de ${username}` : "Avatar"}
+      className={`ic-avatar ${className}`.trim()}
+      style={{
+        width: size,
+        height: size,
+        fontSize: Math.max(10, Math.round(size * 0.34)),
       }}
-    />
+    >
+      {initialsOf(name, username)}
+    </span>
   );
 }
