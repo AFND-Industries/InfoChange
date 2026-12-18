@@ -67,7 +67,7 @@ export const onError: ErrorHandler<AppEnv> = (error, c) => {
   console.error("[infochange] error no controlado", {
     path: c.req.path,
     method: c.req.method,
-    error: error instanceof Error ? { message: error.message, stack: error.stack } : error,
+    error: describeError(error),
   });
 
   return c.json<ErrorBody>(
@@ -76,12 +76,37 @@ export const onError: ErrorHandler<AppEnv> = (error, c) => {
         code: "INTERNAL_ERROR",
         message: "Se ha producido un error inesperado.",
         // En desarrollo si interesa ver la causa sin abrir los logs.
-        details: isProduction() ? undefined : String(error),
+        details: isProduction() ? undefined : redactQueryParams(String(error)),
       },
     },
     500,
   );
 };
+
+/**
+ * Drizzle envuelve los fallos de consulta en un error cuyo mensaje termina en
+ * `params: ...` con todos los valores enlazados. En un alta eso incluye el hash
+ * de la contrasena, el correo, el telefono y el documento de identidad, que
+ * acababan copiados en los logs de Vercel. Se conserva la consulta (util para
+ * depurar) y se omiten los valores.
+ */
+export function redactQueryParams(text: string): string {
+  return text.replace(/\nparams: [\s\S]*?(?=\n\s+at |$)/g, "\nparams: [omitidos]");
+}
+
+function describeError(error: unknown): unknown {
+  if (!(error instanceof Error)) return error;
+
+  // Del error original de Postgres solo interesan el codigo y el mensaje; el
+  // campo `detail` repite valores (por ejemplo `Key (email)=(...) already exists`).
+  const cause = error.cause as { code?: unknown; message?: unknown } | undefined;
+
+  return {
+    message: redactQueryParams(error.message),
+    stack: error.stack ? redactQueryParams(error.stack) : undefined,
+    cause: cause ? { code: cause.code, message: cause.message } : undefined,
+  };
+}
 
 export const onNotFound: NotFoundHandler<AppEnv> = (c: Context) =>
   c.json<ErrorBody>(

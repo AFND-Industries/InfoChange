@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Solo HTTPS. Desde Android 9 es lo predeterminado, pero la aplicacion admite
+  hasta Android 5.1 (minSdk 22), donde el trafico en claro estaba permitido.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

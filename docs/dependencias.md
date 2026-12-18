@@ -1,15 +1,15 @@
 # Estado de las dependencias
 
-`npm audit` no devuelve cero, así que conviene explicar qué queda y por qué.
-El punto de partida eran **314 vulnerabilidades** en la rama `main` de la v1.
+Revisado en diciembre de 2026. El punto de partida eran **314
+vulnerabilidades** en la rama `main` de la v1.
 
 | Alcance | Críticas | Altas | Moderadas |
 | --- | --- | --- | --- |
-| **Producción** (lo que se despliega) | 0 | 2 | 1 |
-| Herramientas de desarrollo | 1 | 9 | 4 |
+| **Producción** (lo que se despliega) | 0 | 0 | 0 |
+| Herramientas de desarrollo | 1 | 1 | 7 |
 
-Nada de lo que queda afecta a la aplicación desplegada. El detalle, aviso por
-aviso, está abajo.
+La CI comprueba en cada push que producción siga a cero (`npm audit --omit=dev
+--audit-level=high`).
 
 ---
 
@@ -24,6 +24,11 @@ aviso, está abajo.
 | `vite` | 5 | 7 | Path traversal en el manejo de `.map`. |
 | `vitest` | 2 | 4 | Lectura y ejecución de ficheros arbitrarios con la interfaz web activa. |
 | `npm-run-all2` | 7 | 8 | Cadena vulnerable de `minimatch`. |
+| `hono` | 4.12.32 | 4.13.27 | Varios avisos; uno hacía que `RegExpRouter` se saltase middleware comodín, que es como la API exige sesión. |
+| `react-router-dom` | 7.18.1 | 7.18.7 | CSRF en modo RSC y otros avisos del modo servidor. |
+| `zod` | 3.25 | 4.6.7 | Agotamiento de memoria al validar colecciones grandes. |
+| `@hono/node-server` | 1.19 | 2.1 | Doble decodificación de rutas en `serveStatic`. |
+| `vite`, `vitest` | 7.3.6, 4.1.10 | 7.3.8, 4.1.12 | Avisos del servidor de desarrollo. |
 
 El salto de `jspdf` de 2 a 4 rompía la exportación a PDF: desde
 `jspdf-autotable` 5 el complemento ya no añade `autoTable` al prototipo de
@@ -34,37 +39,14 @@ verificado en un navegador real: el informe sale con sus tres páginas.
 
 ## Lo que queda en producción
 
-### `react-router` — CSRF en modo RSC (alta)
+Nada. El aviso de CSRF de `react-router` en modo RSC se corrigió con la 7.18.7.
+`@hono/node-server` ya no forma parte de lo que se despliega: la API se sirve con
+un manejador propio (ver [despliegue-notas.md](./despliegue-notas.md)), y el
+paquete solo arranca el servidor local de desarrollo, así que se ha podido subir
+a la 2.x.
 
-El aviso afecta al **modo RSC** (React Server Components) de React Router. Esta
-aplicación es una SPA con `BrowserRouter` y no usa RSC en ningún punto, así que
-el código vulnerable no llega a ejecutarse.
-
-No hay ninguna versión libre de los dos avisos a la vez: la redirección abierta
-está corregida a partir de 7.17.1 y el problema de RSC abarca de 7.12.0 a 8.2.0.
-Se prioriza cerrar la redirección abierta, que sí era explotable aquí.
-
-Además, la aplicación **no depende de que lo arregle la librería**: la validación
-del destino tras iniciar sesión rechaza por su cuenta las barras invertidas.
-
-```js
-function safeRedirect(from) {
-  if (typeof from !== "string") return "/dashboard";
-  const interna = /^\/[^/\\]/.test(from) || from === "/";
-  return interna && !from.includes("\\") ? from : "/dashboard";
-}
-```
-
-### `@hono/node-server` — path traversal en `serve-static` (moderada)
-
-Afecta al middleware de ficheros estáticos, que **este proyecto no importa en
-ningún sitio**: los estáticos los sirve la CDN de Vercel. Del paquete solo se usa
-`serve` (servidor local de desarrollo) y `handle` (adaptador de Vercel).
-
-Se mantiene la rama 1.x a propósito: la 2.x **eliminó el subpath
-`@hono/node-server/vercel`**, que es el adaptador con el que se despliega la API.
-Actualizar rompería el despliegue a cambio de cerrar un aviso sobre código que no
-se ejecuta.
+PrimeReact, primeicons, react-parallax y bootstrap-icons se han retirado con el
+rediseño, así que también desaparecen de la superficie.
 
 ---
 
@@ -78,6 +60,7 @@ integración continua, sobre este mismo código.
 | `@capacitor/cli` y sus `tar`, `rimraf`, `glob` | Solo interviene al empaquetar la aplicación Android (`npm run cap:sync`). Actualizar a la 8 obliga a subir todo el conjunto de Capacitor. |
 | `eslint` y su cadena `minimatch` / `brace-expansion` | El arreglo es ESLint 10, un cambio mayor que toca la configuración de los dos paquetes del monorepo. |
 | `eslint-plugin-react` | Misma cadena de `minimatch`. |
+| `esbuild` antiguo (vía `drizzle-kit` → `@esbuild-kit`) | Solo interviene al generar migraciones. |
 
 Son denegaciones de servicio y escrituras de ficheros que exigen ejecutar la
 herramienta contra una entrada preparada. En un repositorio donde la entrada es

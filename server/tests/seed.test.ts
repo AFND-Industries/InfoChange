@@ -1,11 +1,17 @@
 import { eq } from "drizzle-orm";
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { Database } from "../src/db/client.js";
 import { securityQuestions, users, wallets } from "../src/db/schema.js";
 import { seedDatabase } from "../src/db/seed-core.js";
 import { SECURITY_QUESTIONS } from "../src/db/seed-data.js";
-import { createTestDatabase, registrationFor, resetTestState, TestClient } from "./helpers.js";
+import {
+  createTestDatabase,
+  registrationFor,
+  resetTestState,
+  stubBinance,
+  TestClient,
+} from "./helpers.js";
 
 let db: Database;
 let close: () => Promise<void>;
@@ -16,6 +22,12 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await close();
+});
+
+// El panel de administracion valora las carteras a precio de mercado; sin
+// stub el test dependia de que Binance respondiese.
+beforeEach(() => {
+  stubBinance();
 });
 
 afterEach(() => {

@@ -6,7 +6,9 @@ import {
   createSessionToken,
   readSessionToken,
 } from "../src/lib/session.js";
-import { maskPaymentMethod } from "../src/schemas.js";
+import { redactQueryParams } from "../src/middleware/error-handler.js";
+import { isRetryableTransactionError, withTransactionRetry } from "../src/lib/retry.js";
+import { amountSchema, maskPaymentMethod } from "../src/schemas.js";
 
 describe("contrasenas", () => {
   it("genera un hash distinto para la misma contrasena", async () => {
@@ -45,12 +47,16 @@ describe("contrasenas", () => {
 
 describe("sesion", () => {
   it("firma y vuelve a leer las reclamaciones", async () => {
-    const token = await createSessionToken({ userId: 42, role: "admin" });
-    expect(await readSessionToken(token)).toEqual({ userId: 42, role: "admin" });
+    const token = await createSessionToken({ userId: 42, role: "admin", version: 3 });
+    expect(await readSessionToken(token)).toEqual({
+      userId: 42,
+      role: "admin",
+      version: 3,
+    });
   });
 
   it("descarta un token manipulado", async () => {
-    const token = await createSessionToken({ userId: 42, role: "user" });
+    const token = await createSessionToken({ userId: 42, role: "user", version: 0 });
     const [header, , signature] = token.split(".");
 
     // Cambiar el rol dentro del payload invalida la firma.
@@ -101,7 +107,6 @@ describe("enmascarado de medios de pago", () => {
         holder: "Ada",
         number: "4111111111111111",
         expiry: "12/30",
-        cvv: "123",
       }),
     ).toBe("**** **** **** 1111");
 
@@ -116,5 +121,64 @@ describe("enmascarado de medios de pago", () => {
     expect(maskPaymentMethod({ type: "PAYPAL", email: "ada@example.com" })).toBe(
       "ad***@example.com",
     );
+  });
+});
+
+describe("importes", () => {
+  it("admite hasta 18 decimales, que es lo que guarda la base de datos", () => {
+    expect(amountSchema.safeParse("0.000000000000000001").success).toBe(true);
+    // Con 19 decimales el importe se truncaba a 0 al guardarlo y la operacion
+    // terminaba en un 500 por la restriccion CHECK.
+    expect(amountSchema.safeParse("0.0000000000000000001").success).toBe(false);
+  });
+});
+
+describe("reintento de transacciones", () => {
+  const deadlock = Object.assign(new Error("Failed query"), {
+    cause: Object.assign(new Error("deadlock detected"), { code: "40P01" }),
+  });
+
+  it("reconoce interbloqueos aunque vengan envueltos por Drizzle", () => {
+    expect(isRetryableTransactionError(deadlock)).toBe(true);
+    expect(isRetryableTransactionError(new Error("otra cosa"))).toBe(false);
+  });
+
+  it("repite la transaccion tras un interbloqueo", async () => {
+    let calls = 0;
+    const result = await withTransactionRetry(async () => {
+      calls += 1;
+      if (calls === 1) throw deadlock;
+      return "ok";
+    });
+
+    expect(result).toBe("ok");
+    expect(calls).toBe(2);
+  });
+
+  it("no repite errores de negocio", async () => {
+    let calls = 0;
+    await expect(
+      withTransactionRetry(async () => {
+        calls += 1;
+        throw new Error("saldo insuficiente");
+      }),
+    ).rejects.toThrow("saldo insuficiente");
+    expect(calls).toBe(1);
+  });
+});
+
+describe("registro de errores", () => {
+  it("omite los valores enlazados de una consulta fallida", () => {
+    const message =
+      'Failed query: insert into "users" ("email", "password_hash") values ($1, $2)\n' +
+      "params: ada@example.com,scrypt$32768$8$1$sal$hash\n" +
+      "    at PgPreparedQuery.queryWithCache (node_modules/drizzle-orm/pg-core/session.js:41:15)";
+
+    const redacted = redactQueryParams(message);
+    expect(redacted).toContain('insert into "users"');
+    expect(redacted).toContain("params: [omitidos]");
+    expect(redacted).toContain("at PgPreparedQuery");
+    expect(redacted).not.toContain("ada@example.com");
+    expect(redacted).not.toContain("scrypt$");
   });
 });

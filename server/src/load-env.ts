@@ -15,7 +15,11 @@ import { config } from "dotenv";
  * modulo y no desde el directorio de trabajo. Tambien se admite un `.env` local
  * dentro de `server/` para quien prefiera separarlo.
  */
-const repositoryRoot = resolve(import.meta.dirname, "../..");
+// drizzle-kit transpila `drizzle.config.ts` a CommonJS, donde `import.meta`
+// llega vacio; en ese caso la ubicacion del modulo esta en `__dirname`.
+const moduleDir =
+  import.meta.dirname ?? (typeof __dirname === "string" ? __dirname : process.cwd());
+const repositoryRoot = resolve(moduleDir, "../..");
 
 config({ path: resolve(repositoryRoot, ".env"), quiet: true });
 config({ path: resolve(repositoryRoot, "server/.env"), override: true, quiet: true });

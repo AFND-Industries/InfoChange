@@ -1,5 +1,5 @@
 import { tokenCatalog, type TokenInfo } from "../data/tokens.js";
-import { badGateway, notFound } from "./errors.js";
+import { badGateway, notFound, serviceUnavailable } from "./errors.js";
 
 const BINANCE = "https://api.binance.com/api/v3";
 /**
@@ -48,25 +48,37 @@ export interface CoinTicker {
  */
 interface CacheEntry<T> {
   value: T;
+  fetchedAt: number;
   expiresAt: number;
 }
 
 const cache = new Map<string, CacheEntry<unknown>>();
 
-async function cached<T>(key: string, ttlMs: number, load: () => Promise<T>): Promise<T> {
-  const hit = cache.get(key);
-  if (hit && hit.expiresAt > Date.now()) return hit.value as T;
+async function cachedEntry<T>(
+  key: string,
+  ttlMs: number,
+  load: () => Promise<T>,
+): Promise<CacheEntry<T>> {
+  const hit = cache.get(key) as CacheEntry<T> | undefined;
+  if (hit && hit.expiresAt > Date.now()) return hit;
 
   try {
     const value = await load();
-    cache.set(key, { value, expiresAt: Date.now() + ttlMs });
-    return value;
+    const now = Date.now();
+    const entry = { value, fetchedAt: now, expiresAt: now + ttlMs };
+    cache.set(key, entry);
+    return entry;
   } catch (error) {
     // Ante un fallo puntual de Binance es preferible servir datos algo viejos
-    // que dejar la aplicacion sin precios.
-    if (hit) return hit.value as T;
+    // que dejar la aplicacion sin precios. Quien no pueda permitirse un dato
+    // viejo (las operaciones) mira `fetchedAt`.
+    if (hit) return hit;
     throw error;
   }
+}
+
+async function cached<T>(key: string, ttlMs: number, load: () => Promise<T>): Promise<T> {
+  return (await cachedEntry(key, ttlMs, load)).value;
 }
 
 export function clearMarketCache(): void {
@@ -171,8 +183,35 @@ export async function getTradingPair(symbol: string): Promise<TradingPair | unde
   return pairs.find((pair) => pair.symbol === symbol.toUpperCase());
 }
 
+const PRICES_TTL_MS = 10_000;
+
+/**
+ * Antiguedad maxima del precio con el que se ejecuta una operacion. Para
+ * mostrar cotizaciones basta con el ultimo precio conocido, pero ejecutar
+ * contra un precio congelado mientras Binance no responde permitiria comprar
+ * barato sabiendo ya cuanto vale en el mercado real.
+ */
+export const MAX_TRADE_PRICE_AGE_MS = 30_000;
+
+const loadPrices = () => binance<Price[]>("/ticker/price");
+
 export async function getPrices(): Promise<Price[]> {
-  return cached("prices", 10_000, () => binance<Price[]>("/ticker/price"));
+  return cached("prices", PRICES_TTL_MS, loadPrices);
+}
+
+/** Precio para ejecutar una operacion: falla si el dato disponible es viejo. */
+export async function getTradablePrice(symbol: string): Promise<Price> {
+  const entry = await cachedEntry("prices", PRICES_TTL_MS, loadPrices);
+  if (Date.now() - entry.fetchedAt > MAX_TRADE_PRICE_AGE_MS) {
+    throw serviceUnavailable(
+      "MARKET_STALE",
+      "No hay un precio de mercado reciente. Intentalo de nuevo en unos segundos.",
+    );
+  }
+
+  const found = entry.value.find((item) => item.symbol === symbol.toUpperCase());
+  if (!found) throw notFound("UNKNOWN_SYMBOL", "El par solicitado no existe.");
+  return found;
 }
 
 export async function getPrice(symbol: string): Promise<Price> {

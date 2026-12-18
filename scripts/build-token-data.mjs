@@ -42,8 +42,12 @@ for (const [symbol, records] of entries) {
 
   // Los enlaces llegan como listas y la mayoria vienen vacias.
   const links = {};
+  // Solo enlaces http(s): el volcado es de un tercero y un `javascript:` en un
+  // href se ejecutaria al pulsarlo.
   for (const [kind, urls] of Object.entries(token.urls ?? {})) {
-    if (Array.isArray(urls) && urls.length > 0) links[kind] = urls;
+    if (!Array.isArray(urls)) continue;
+    const safe = urls.filter((url) => /^https?:\/\//i.test(String(url)));
+    if (safe.length > 0) links[kind] = safe;
   }
 
   details[symbol] = {

@@ -71,12 +71,25 @@ export function restoreOriginalUrl(rawUrl: string): string {
  * Se devuelve `Uint8Array` y no `Buffer` porque es lo que acepta `BodyInit` sin
  * depender de los tipos de Node.
  */
+/**
+ * Tope del cuerpo. Las peticiones mas grandes (el alta) no llegan a 2 KB; sin
+ * limite propio solo frenaba el de la plataforma, de 4,5 MB, y todo se cargaba
+ * en memoria antes de validar nada.
+ */
+const MAX_BODY_BYTES = 64 * 1024;
+
+class CuerpoDemasiadoGrande extends Error {}
+
 async function leerCuerpo(req: IncomingMessage): Promise<Uint8Array<ArrayBuffer> | undefined> {
   if (req.method === "GET" || req.method === "HEAD") return undefined;
 
   const trozos: Buffer[] = [];
+  let total = 0;
   for await (const trozo of req) {
-    trozos.push(typeof trozo === "string" ? Buffer.from(trozo) : trozo);
+    const buffer = typeof trozo === "string" ? Buffer.from(trozo) : (trozo as Buffer);
+    total += buffer.byteLength;
+    if (total > MAX_BODY_BYTES) throw new CuerpoDemasiadoGrande();
+    trozos.push(buffer);
   }
 
   if (trozos.length === 0) return undefined;
@@ -144,20 +157,30 @@ export default async function handler(
 
     await volcarRespuesta(respuesta, res);
   } catch (error) {
+    res.setHeader("content-type", "application/json; charset=utf-8");
+
+    if (error instanceof CuerpoDemasiadoGrande) {
+      res.statusCode = 413;
+      res.end(
+        JSON.stringify({
+          error: { code: "PAYLOAD_TOO_LARGE", message: "La peticion es demasiado grande." },
+        }),
+      );
+      return;
+    }
+
     // Solo se llega aqui si la aplicacion no consigue arrancar o la conversion
-    // falla. El mensaje es siempre uno propio, nunca una traza.
+    // falla. El detalle se queda en los logs: el mensaje de un fallo al cargar
+    // modulos incluye rutas absolutas del servidor y la version de Node.
     console.error("[infochange] la funcion no ha podido responder", error);
 
     res.statusCode = 500;
-    res.setHeader("content-type", "application/json; charset=utf-8");
     res.end(
       JSON.stringify({
         error: {
           code: "STARTUP_ERROR",
-          message:
-            error instanceof Error ? error.message : "La API no ha podido responder.",
+          message: "La API no ha podido responder. Revisa los logs de la funcion.",
         },
-        runtime: process.version,
       }),
     );
   }

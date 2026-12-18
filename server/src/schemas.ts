@@ -9,6 +9,11 @@ export const amountSchema = z
   .refine((value) => /^\d+(\.\d+)?$/.test(value), {
     message: "La cantidad debe ser un numero positivo.",
   })
+  // La base de datos guarda 18 decimales. Con mas, el importe se truncaba a 0
+  // al persistirlo y la operacion acababa en un 500 por la restriccion CHECK.
+  .refine((value) => (value.split(".")[1]?.length ?? 0) <= 18, {
+    message: "La cantidad admite como maximo 18 decimales.",
+  })
   .refine((value) => Number(value) > 0, {
     message: "La cantidad debe ser mayor que cero.",
   })
@@ -85,8 +90,8 @@ export const transferSchema = z.object({
 });
 
 /**
- * Del medio de pago solo se conserva una referencia enmascarada. El CVV, el
- * numero completo de la tarjeta y la contrasena de PayPal se validan para dar
+ * Del medio de pago solo se conserva una referencia enmascarada. El numero
+ * completo de la tarjeta, el IBAN y el correo de PayPal se validan para dar
  * feedback al usuario y se descartan: nunca llegan a la base de datos.
  */
 export const paymentMethodSchema = z.discriminatedUnion("type", [
@@ -102,7 +107,10 @@ export const paymentMethodSchema = z.discriminatedUnion("type", [
       .string()
       .trim()
       .regex(/^(0[1-9]|1[0-2])\/\d{2}$/, "La caducidad debe tener el formato MM/AA"),
-    cvv: z.string().trim().regex(/^\d{3,4}$/, "CVV invalido."),
+    // Ya no se pide: un simulador no necesita el codigo de seguridad de una
+    // tarjeta y pedirlo invitaba al navegador a autocompletar tarjetas reales.
+    // Se sigue aceptando por compatibilidad con clientes antiguos y se descarta.
+    cvv: z.string().max(8).optional(),
   }),
   z.object({
     type: z.literal("IBAN"),

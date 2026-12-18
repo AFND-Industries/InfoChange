@@ -11,6 +11,20 @@ import {
 
 let close: () => Promise<void>;
 
+/** El token solo viaja en la cookie httpOnly; se extrae de `Set-Cookie`. */
+function sessionTokenFrom(headers: Headers): string {
+  const match = /infochange_session=([^;]+)/.exec(headers.get("set-cookie") ?? "");
+  if (!match) throw new Error("La respuesta no abre sesion");
+  return match[1]!;
+}
+
+const meWithToken = async (token: string) =>
+  (await (
+    await app.request("http://localhost/api/auth/me", {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+  ).json()) as { user: { username: string } | null };
+
 beforeAll(async () => {
   ({ close } = await createTestDatabase());
 });
@@ -173,11 +187,10 @@ describe("acceso", () => {
       registrationFor("firmado"),
     );
 
-    const token = String(registration.body.token);
+    const token = sessionTokenFrom(registration.headers);
     const [header, payload] = token.split(".");
 
-    // El token legitimo sirve tambien como Bearer, que es lo que usa la
-    // aplicacion Android empaquetada con Capacitor.
+    // El token legitimo sirve tambien como Bearer (para un cliente nativo).
     const valid = await app.request("http://localhost/api/auth/me", {
       headers: { Authorization: `Bearer ${token}` },
     });
@@ -202,6 +215,47 @@ describe("acceso", () => {
     }
   });
 
+  it("no devuelve el token en el cuerpo, solo en la cookie httpOnly", async () => {
+    const client = new TestClient();
+    const registration = await client.post("/api/auth/register", registrationFor("sincuerpo"));
+    expect(registration.body).not.toHaveProperty("token");
+    expect(registration.headers.get("set-cookie")).toContain("HttpOnly");
+
+    client.clearCookie();
+    const login = await client.post("/api/auth/login", {
+      username: "sincuerpo",
+      password: VALID_REGISTRATION.password,
+    });
+    expect(login.status).toBe(200);
+    expect(login.body).not.toHaveProperty("token");
+  });
+
+  it("al cerrar sesion invalida el token aunque alguien lo haya copiado", async () => {
+    const client = new TestClient();
+    const registration = await client.post("/api/auth/register", registrationFor("revocado"));
+    const stolen = sessionTokenFrom(registration.headers);
+
+    expect((await meWithToken(stolen)).user?.username).toBe("revocado");
+
+    await client.post("/api/auth/logout");
+
+    // Antes el logout solo borraba la cookie: el JWT seguia valiendo 7 dias.
+    expect((await meWithToken(stolen)).user).toBeNull();
+    const rejected = await app.request("http://localhost/api/wallet", {
+      headers: { Authorization: `Bearer ${stolen}` },
+    });
+    expect(rejected.status).toBe(401);
+
+    // Un acceso nuevo emite un token de la version vigente.
+    const relogin = await new TestClient().post("/api/auth/login", {
+      username: "revocado",
+      password: VALID_REGISTRATION.password,
+    });
+    expect((await meWithToken(sessionTokenFrom(relogin.headers))).user?.username).toBe(
+      "revocado",
+    );
+  });
+
   it("limita los intentos de acceso repetidos", async () => {
     const client = new TestClient();
     const attempts = [];
@@ -216,6 +270,62 @@ describe("acceso", () => {
     }
 
     expect(attempts.some((response) => response.status === 429)).toBe(true);
+  });
+});
+
+describe("validacion del alta", () => {
+  it("rechaza una pregunta de seguridad inexistente con un 400", async () => {
+    const response = await new TestClient().post("/api/auth/register", {
+      ...registrationFor("preguntamala"),
+      securityQuestionId: 9999,
+    });
+
+    // Antes la clave ajena fallaba al insertar y la API respondia 500.
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe("INVALID_SECURITY_QUESTION");
+  });
+});
+
+describe("proteccion CSRF", () => {
+  const post = (headers: Record<string, string>) =>
+    app.request("http://localhost/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "text/plain", ...headers },
+      body: JSON.stringify({ username: "csrf", password: "lo-que-sea-123" }),
+    });
+
+  it("rechaza peticiones que el navegador marca como de otro sitio", async () => {
+    const response = await post({
+      "Sec-Fetch-Site": "cross-site",
+      Origin: "https://atacante.example",
+    });
+    expect(response.status).toBe(403);
+  });
+
+  it("rechaza un Origin ajeno en navegadores sin Sec-Fetch-Site", async () => {
+    const response = await post({ Origin: "https://atacante.example", Host: "localhost" });
+    expect(response.status).toBe(403);
+  });
+
+  it("deja pasar las peticiones del propio origen", async () => {
+    const sameOrigin = await post({ "Sec-Fetch-Site": "same-origin" });
+    expect(sameOrigin.status).toBe(401);
+
+    const sameHost = await post({ Origin: "http://localhost", Host: "localhost" });
+    expect(sameHost.status).toBe(401);
+  });
+
+  it("admite los origenes configurados en CORS_ORIGIN", async () => {
+    process.env.CORS_ORIGIN = "https://localhost";
+    try {
+      const response = await post({
+        "Sec-Fetch-Site": "cross-site",
+        Origin: "https://localhost",
+      });
+      expect(response.status).toBe(401);
+    } finally {
+      delete process.env.CORS_ORIGIN;
+    }
   });
 });
 

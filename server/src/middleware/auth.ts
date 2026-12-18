@@ -27,8 +27,11 @@ export const requireAuth: MiddlewareHandler<AppEnv> = async (c, next) => {
     .query.users.findFirst({ where: eq(users.id, session.userId) });
 
   // El token puede seguir siendo criptograficamente valido despues de borrar la
-  // cuenta, asi que la existencia se comprueba siempre contra la base de datos.
-  if (!user) throw unauthorized("La sesion ya no es valida.");
+  // cuenta o de cerrar la sesion, asi que se comprueba siempre contra la base de
+  // datos: que el usuario exista y que el token sea de la version vigente.
+  if (!user || user.sessionVersion !== session.version) {
+    throw unauthorized("La sesion ya no es valida.");
+  }
 
   c.set("user", user);
   await next();

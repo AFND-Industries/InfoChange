@@ -4,6 +4,7 @@ import { cors } from "hono/cors";
 import { secureHeaders } from "hono/secure-headers";
 
 import { getDatabase } from "./db/client.js";
+import { csrfProtection } from "./middleware/csrf.js";
 import { onError, onNotFound } from "./middleware/error-handler.js";
 import { adminRoutes } from "./routes/admin.js";
 import { authRoutes } from "./routes/auth.js";
@@ -40,15 +41,17 @@ app.use("*", async (c, next) => {
   })(c, next);
 });
 
+app.use("*", csrfProtection);
+
 /**
  * Antes de la base de datos y de la sesion, para que siga respondiendo aunque
  * falte configuracion: es lo primero que se mira cuando un despliegue no
- * levanta.
+ * levanta. No expone la version de Node: es publica y solo sirve para
+ * buscar vulnerabilidades concretas.
  */
 app.get("/health", (c) =>
   c.json({
     status: "ok",
-    runtime: process.version,
     timestamp: new Date().toISOString(),
   }),
 );

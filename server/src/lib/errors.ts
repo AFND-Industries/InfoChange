@@ -46,3 +46,6 @@ export const tooManyRequests = (message: string) =>
 
 export const badGateway = (code: string, message: string) =>
   new ApiError(502, code, message);
+
+export const serviceUnavailable = (code: string, message: string) =>
+  new ApiError(503, code, message);
