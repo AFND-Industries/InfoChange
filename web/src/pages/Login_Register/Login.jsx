@@ -1,10 +1,12 @@
 import { useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import Alert from "react-bootstrap/Alert";
 
 import AuthLayout from "../../components/AuthLayout";
 import BusyOverlay from "../../components/BusyOverlay";
+import OAuthButtons from "../../components/OAuthButtons";
 import Panel from "../../components/ui/Panel";
+import { oauthErrorMessage } from "../../hooks/useOAuth";
 import { useLogin } from "../../hooks/useSession";
 import { ApiError } from "../../lib/api";
 import { ArrowRight, Eye, EyeSlash } from "../../lib/icons";
@@ -51,6 +53,9 @@ function safeRedirect(from) {
 
 function Login() {
   const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  // Vuelta fallida de Google o GitHub: el servidor redirige aqui con un codigo.
+  const oauthError = oauthErrorMessage(searchParams.get("oauth_error"));
   const navigate = useNavigate();
   const login = useLogin();
 
@@ -101,6 +106,19 @@ function Login() {
       </h1>
 
       <Panel>
+        {oauthError ? (
+          <Alert
+            variant="danger"
+            dismissible
+            closeLabel="Cerrar alerta"
+            onClose={() => setSearchParams({}, { replace: true })}
+          >
+            {oauthError}
+          </Alert>
+        ) : null}
+
+        <OAuthButtons redirect={safeRedirect(location.state?.from)} />
+
         <form onSubmit={onSubmit} noValidate>
           <div className="mb-3">
             <label htmlFor="userInput" className="form-label">

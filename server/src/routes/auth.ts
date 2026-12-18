@@ -15,7 +15,7 @@ import { checkEmailSchema, loginSchema, registerSchema } from "../schemas.js";
 import { requireAuth, type AppEnv } from "./shared.js";
 
 /** Saldo de bienvenida para que la cuenta sea utilizable desde el primer minuto. */
-const WELCOME_BALANCE = "10000";
+export const WELCOME_BALANCE = "10000";
 
 export const authRoutes = new Hono<AppEnv>();
 
@@ -124,6 +124,14 @@ authRoutes.post(
     if (!user) {
       // Se gasta el mismo tiempo que en una verificacion real para que la
       // duracion de la respuesta no revele si la cuenta existe.
+      await burnPasswordComparison(password);
+      throw unauthorized("Usuario o contrasena incorrectos.");
+    }
+
+    // Las cuentas creadas con un proveedor externo no tienen contrasena. Se
+    // responde igual que ante una contrasena erronea (y gastando el mismo
+    // tiempo) para no revelar como se creo la cuenta.
+    if (user.passwordHash === null) {
       await burnPasswordComparison(password);
       throw unauthorized("Usuario o contrasena incorrectos.");
     }

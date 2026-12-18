@@ -115,4 +115,12 @@ export const api = {
     request<T>("GET", path, undefined, options),
   post: <T>(path: string, body?: unknown, options?: RequestOptions) =>
     request<T>("POST", path, body ?? {}, options),
+  delete: <T>(path: string, options?: RequestOptions) =>
+    request<T>("DELETE", path, undefined, options),
 };
+
+/**
+ * URL completa de una ruta de la API, para navegar a ella (no para `fetch`):
+ * el inicio de sesion con OAuth es una redireccion del navegador entero.
+ */
+export const apiUrl = (path: string): string => `${BASE_URL}${path}`;

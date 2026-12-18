@@ -14,14 +14,17 @@ export interface PublicUser {
   role: string;
   firstName: string;
   lastName: string;
-  birthDate: string;
-  gender: string;
-  address: string;
-  city: string;
-  zipCode: string;
-  country: string;
-  phone: string;
+  // Opcionales: las cuentas creadas con Google o GitHub no los tienen.
+  birthDate: string | null;
+  gender: string | null;
+  address: string | null;
+  city: string | null;
+  zipCode: string | null;
+  country: string | null;
+  phone: string | null;
   uiMode: number;
+  /** Si la cuenta puede entrar con contrasena (falso en las creadas por OAuth). */
+  hasPassword: boolean;
   createdAt: string;
 }
 
@@ -40,6 +43,7 @@ export const toPublicUser = (user: User): PublicUser => ({
   country: user.country,
   phone: user.phone,
   uiMode: user.uiMode,
+  hasPassword: user.passwordHash !== null,
   createdAt: user.createdAt.toISOString(),
 });
 

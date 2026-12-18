@@ -101,3 +101,65 @@ export async function readSession(c: Context): Promise<SessionClaims | null> {
   const cookie = getCookie(c, SESSION_COOKIE);
   return cookie ? readSessionToken(cookie) : null;
 }
+
+/**
+ * Estado de un inicio de sesion con OAuth mientras el usuario esta en la pagina
+ * del proveedor. Viaja en una cookie `httpOnly` firmada con el mismo secreto
+ * que la sesion, pero con otra audiencia (`oauth-state`): un token de sesion no
+ * vale como estado ni al reves.
+ */
+export interface OAuthStateClaims {
+  provider: string;
+  /** Valor aleatorio que el proveedor devuelve tal cual: ata la vuelta a este navegador. */
+  state: string;
+  /** Verificador PKCE: el codigo de autorizacion solo se canjea con el. */
+  verifier: string;
+  mode: "login" | "link";
+  /** En modo `link`, el usuario que pidio vincular la cuenta. */
+  userId?: number;
+  /** Ruta interna a la que volver tras entrar. */
+  redirect: string;
+}
+
+const OAUTH_AUDIENCE = "oauth-state";
+export const OAUTH_STATE_MAX_AGE_SECONDS = 10 * 60;
+
+export async function createOAuthStateToken(claims: OAuthStateClaims): Promise<string> {
+  return new SignJWT({ ...claims })
+    .setProtectedHeader({ alg: "HS256" })
+    .setIssuer(ISSUER)
+    .setAudience(OAUTH_AUDIENCE)
+    .setIssuedAt()
+    .setExpirationTime(`${OAUTH_STATE_MAX_AGE_SECONDS}s`)
+    .sign(key());
+}
+
+export async function readOAuthStateToken(token: string): Promise<OAuthStateClaims | null> {
+  try {
+    const { payload } = await jwtVerify(token, key(), {
+      issuer: ISSUER,
+      audience: OAUTH_AUDIENCE,
+      algorithms: ["HS256"],
+    });
+    const { provider, state, verifier, mode, userId, redirect } = payload;
+    if (
+      typeof provider !== "string" ||
+      typeof state !== "string" ||
+      typeof verifier !== "string" ||
+      (mode !== "login" && mode !== "link") ||
+      typeof redirect !== "string"
+    ) {
+      return null;
+    }
+    return {
+      provider,
+      state,
+      verifier,
+      mode,
+      redirect,
+      userId: typeof userId === "number" ? userId : undefined,
+    };
+  } catch {
+    return null;
+  }
+}

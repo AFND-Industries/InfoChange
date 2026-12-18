@@ -1,4 +1,4 @@
-import { api } from "./api";
+import { api, apiUrl } from "./api";
 
 /** Contratos de la API. Un unico sitio donde mirar que devuelve cada ruta. */
 
@@ -9,15 +9,31 @@ export interface User {
   role: "user" | "admin";
   firstName: string;
   lastName: string;
-  birthDate: string;
-  gender: string;
-  address: string;
-  city: string;
-  zipCode: string;
-  country: string;
-  phone: string;
+  // Opcionales: las cuentas creadas con Google o GitHub no los tienen.
+  birthDate: string | null;
+  gender: string | null;
+  address: string | null;
+  city: string | null;
+  zipCode: string | null;
+  country: string | null;
+  phone: string | null;
   /** 0 = interfaz sencilla, 1 = avanzada. */
   uiMode: number;
+  /** Falso en las cuentas creadas con un proveedor externo. */
+  hasPassword: boolean;
+  createdAt: string;
+}
+
+export type OAuthProviderId = "google" | "github";
+
+export interface OAuthProvider {
+  id: OAuthProviderId;
+  name: string;
+}
+
+export interface LinkedAccount {
+  provider: OAuthProviderId;
+  email: string | null;
   createdAt: string;
 }
 
@@ -193,6 +209,29 @@ export const endpoints = {
         "/auth/security-questions",
       ),
     toggleUiMode: () => api.post<{ user: User }>("/auth/me/ui-mode"),
+  },
+
+  oauth: {
+    /** Proveedores configurados en el servidor. */
+    providers: () => api.get<{ providers: OAuthProvider[] }>("/auth/oauth"),
+    accounts: () =>
+      api.get<{ accounts: LinkedAccount[]; hasPassword: boolean }>("/auth/oauth/accounts"),
+    unlink: (provider: OAuthProviderId) =>
+      api.delete<{ ok: boolean }>(`/auth/oauth/accounts/${provider}`),
+    /**
+     * A donde navegar para entrar (o vincular) con un proveedor. No es una
+     * llamada `fetch`: el navegador entero va al proveedor y vuelve.
+     */
+    startUrl: (
+      provider: OAuthProviderId,
+      options: { mode?: "login" | "link"; redirect?: string } = {},
+    ) => {
+      const query = new URLSearchParams();
+      if (options.mode === "link") query.set("mode", "link");
+      if (options.redirect) query.set("redirect", options.redirect);
+      const suffix = query.toString();
+      return apiUrl(`/auth/oauth/${provider}${suffix ? `?${suffix}` : ""}`);
+    },
   },
 
   market: {

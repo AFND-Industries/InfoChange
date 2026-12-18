@@ -4,6 +4,7 @@ import { useSession, useToggleUiMode } from "../../../hooks/useSession";
 import { Lightning, Mortarboard, MoonStars, Sun } from "../../../lib/icons";
 import { setThemeMode, useTheme } from "../../../lib/theme";
 import { useToast } from "../../../providers/ToastProvider";
+import LinkedAccounts from "./LinkedAccounts";
 
 const MODES = [
   {
@@ -96,6 +97,8 @@ export default function Configuration() {
           })}
         </div>
       </Panel>
+
+      <LinkedAccounts />
 
       <Panel title="Apariencia">
         <p className="text-secondary">Se guarda en este navegador.</p>

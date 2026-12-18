@@ -41,6 +41,7 @@ export {
   Funnel,
   Github,
   Globe2,
+  Google,
   GraphUpArrow,
   Grid1x2,
   HouseDoor,

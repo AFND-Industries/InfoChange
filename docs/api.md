@@ -60,6 +60,27 @@ Los errores de validación añaden `details: [{ field, message }]`.
 
 El rol no se puede pedir en el registro: se concede desde la base de datos.
 
+## Proveedores externos (OAuth)
+
+| Método y ruta | Descripción |
+| --- | --- |
+| `GET /auth/oauth` | Proveedores configurados: `{ providers: [{ id, name }] }` |
+| `GET /auth/oauth/:provider?redirect=` | Inicia el acceso: redirige a Google o GitHub. `redirect` es una ruta interna a la que volver |
+| `GET /auth/oauth/:provider?mode=link` | Igual, pero para vincular el proveedor a la cuenta con la sesión abierta |
+| `GET /auth/oauth/:provider/callback` | Vuelta del proveedor. Siempre responde con una redirección a la web |
+| `GET /auth/oauth/accounts` | Cuentas vinculadas (requiere sesión): `{ accounts, hasPassword }` |
+| `DELETE /auth/oauth/accounts/:provider` | Desvincula. `409 LAST_LOGIN_METHOD` si es la única forma de entrar |
+
+Si algo falla, la vuelta redirige a `/login?oauth_error=CÓDIGO` (o a los ajustes
+en modo vincular). Los códigos posibles son `CANCELLED`, `INVALID_STATE`,
+`PROVIDER_ERROR`, `EMAIL_NOT_VERIFIED`, `EMAIL_IN_USE`, `SESSION_EXPIRED`,
+`ALREADY_LINKED` y `PROVIDER_ALREADY_LINKED`. El diseño completo está en
+[oauth.md](./oauth.md).
+
+`/auth/me` incluye `hasPassword`: es falso en las cuentas creadas con un
+proveedor. Esas cuentas tampoco tienen los datos opcionales del alta
+(`birthDate`, `address`, `phone`…), que llegan como `null`.
+
 ## Mercado (público, cacheado en la CDN)
 
 | Ruta | Caché | Descripción |
